@@ -15,6 +15,9 @@ const TOOTH = 26
 const LEFT = EDGE + PAD
 const RIGHT = WIDTH - LEFT
 const INNER = RIGHT - LEFT
+/** Dashes and gaps that fill the line exactly, so it ends on a whole dash. */
+const DASHES = 23
+const DASH = [(INNER / (DASHES * 1.6 - 0.6)), (INNER / (DASHES * 1.6 - 0.6)) * 0.6]
 const SIZE = { title: 128, center: 48, head: 48, text: 48, pair: 48, total: 88 } as const
 const font = (size: number) => `400 ${size}px "Share Tech Mono", ui-monospace, Menlo, monospace`
 
@@ -51,7 +54,7 @@ function lay(c: CanvasRenderingContext2D, r: Receipt, paint: boolean): number {
       case 'text': block(row.text, SIZE.text, LEFT + 48, INNER - 48, 'left'); break
       case 'rule':
         y += 32
-        if (paint) { c.setLineDash([22, 13]); c.lineWidth = 5; c.beginPath(); c.moveTo(LEFT, y); c.lineTo(RIGHT, y); c.stroke() }
+        if (paint) { c.setLineDash(DASH); c.lineWidth = 5; c.beginPath(); c.moveTo(LEFT, y); c.lineTo(RIGHT, y); c.stroke() }
         y += 28
         break
       case 'pair': case 'total': {

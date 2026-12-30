@@ -44,8 +44,15 @@ export function start(): void {
 }
 
 let clear = 0
+let saidAt = 0
 export function say(note: string): void {
   clearTimeout(clear)
+  saidAt = performance.now()
   set({ note })
   clear = window.setTimeout(() => set({ note: '' }), 6000)
+}
+
+/** A note belongs to the screen it was said on, or to the one that opens right after it. */
+export function moved(): void {
+  if (state.note && performance.now() - saidAt > 1000) set({ note: '' })
 }

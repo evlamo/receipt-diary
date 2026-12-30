@@ -22,8 +22,8 @@ Each screen has one main button.
 | First questions | Two questions, one per screen | Skip, or Next once something is typed |
 | Today | The day, and what you wrote yesterday for today. Once the receipt is printed, it is shown here. | Check in, or Continue |
 | Check-in | One question per screen, four or five in all | Skip or Next, and Print receipt on the last one |
-| Receipt | One day as a till slip. Correct and delete are here too. | Save picture |
-| Correct | All of a day's answers on one page | Save changes |
+| Receipt | One day as a till slip. Edit and delete are here too. An unfinished day shows Continue instead. | Save picture |
+| Edit | All of a day's answers on one page | Save changes |
 | Receipts | Every day you have, newest first, by month | none, the rows open |
 | Week | Monday to Sunday, only what the receipts say | none |
 | Settings | Your two first answers, backup, restore, delete everything | Save a backup |
@@ -43,7 +43,7 @@ Every question can be skipped. Every answer is saved as it is given.
 
 1. **How was the day?** Mood, Energy, Focus and Stress, each from 1 (low) to 5 (high). Pressing the chosen number again clears it.
 2. **What went well?** One thing per line, up to 400 characters.
-3. **What got missed?** One thing per line, up to 400 characters. Then **Why?**, one of: Forgot, Tired, Put it off, Interrupted, Too much on, Chose not to, Something else.
+3. **What got missed?** One thing per line, up to 400 characters. Once something is written, **Why?**, one of: Forgot, Tired, Put it off, Interrupted, Too much on, Chose not to, Something else.
 4. **Did you get to these?** Your own things from the first questions: Yes, Partly or Not today. Left out when there are none.
 5. **One thing for tomorrow.** Up to 140 characters.
 
@@ -51,7 +51,7 @@ Every question can be skipped. Every answer is saved as it is given.
 
 - The day is the calendar day where the person is, by the clock of their device. It is kept as a plain date, so traveling never moves a receipt.
 - From midnight until 4:00 in the morning, a check-in belongs to the day before. The Today screen names the day and offers the new day instead.
-- At any other time it belongs to today, and the Today screen offers yesterday if yesterday has no receipt.
+- At any other time it belongs to today, and the Today screen offers yesterday if yesterday has no receipt. Once today's receipt is printed, yesterday is not brought up again.
 - An open check-in keeps its day, even when midnight or 4:00 passes.
 - A new check-in can be for today or yesterday, not further back. An unfinished one can be finished at any time.
 
@@ -70,12 +70,12 @@ Printed in this order. A part with nothing in it is left out.
 
 If every question was skipped it says "Nothing written down", and ends the same way.
 
-**Save picture** makes a PNG, 1080 pixels wide, with everything on the receipt. On a phone that supports it, the phone's own share sheet opens so the picture can go to the photos.
+**Save picture** makes a PNG, 1080 pixels wide, with everything on the receipt. A receipt with hundreds of lines is drawn smaller, because phones refuse very tall pictures. It is never cut. On a phone that supports it, the phone's own share sheet opens so the picture can go to the photos.
 
 ## Past receipts
 
-- Listed by day, newest first. Unfinished check-ins are listed as "Not finished".
-- **Correct** shows every answer. The receipt changes only when **Save changes** is pressed. Leaving with unsaved changes asks first.
+- Listed by day, newest first, each with the first thing written that day. Unfinished check-ins are listed as "Not finished".
+- **Edit** shows every answer. The receipt changes only when **Save changes** is pressed. Leaving with unsaved changes asks first.
 - **Delete** asks first and names the day.
 
 ## The week

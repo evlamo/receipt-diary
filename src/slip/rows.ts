@@ -15,7 +15,7 @@ export function rowsOf(r: Receipt): Row[] {
   return [
     { kind: 'title', text: 'Receipt' },
     { kind: 'center', text: r.date },
-    ...(r.name || r.time ? [pair(r.name, r.time)] : []),
+    ...(r.name ? [pair(r.name, r.time)] : r.time ? [{ kind: 'center' as const, text: r.time }] : []),
     ...(r.scores.length ? [rule, ...r.scores.map((s) => pair(s.label, `${s.value} / 5`))] : []),
     ...part('Went well', r.well.map(text)),
     ...part('Missed', [...r.missed.map(text), ...(r.why ? [pair('Why', r.why)] : [])]),

@@ -43,7 +43,7 @@ export function First({ step }: { step: 1 | 2 }) {
   return (
     <main id="main">
       <form className="ask" onSubmit={(e) => { e.preventDefault(); void next() }}>
-        <p className="where">{step} of 2</p>
+        <p className="where"><span>{step} of 2</span></p>
         {step === 1 ? (
           <>
             <h1>What name goes on the receipt?</h1>
@@ -52,7 +52,7 @@ export function First({ step }: { step: 1 | 2 }) {
         ) : (
           <>
             <h1>What should it ask you about each night?</h1>
-            <p className="hint">Up to three things, such as “Guitar” or “A walk”.</p>
+            <p className="hint">{'Up to three things, such as “Guitar” or “A\u00a0walk”.'}</p>
             {draft.things.map((t, i) => <Line key={i} label={`Thing ${i + 1}`} hidden value={t} max={LIMITS.thing} focus={i === 0 && typing()} onText={(v) => set({ things: draft.things.with(i, v) })} />)}
           </>
         )}

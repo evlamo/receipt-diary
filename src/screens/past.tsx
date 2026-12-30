@@ -1,8 +1,12 @@
 import { calendarDay, choices, isDay, monday, monthOf, shift, shortDay, weekday } from '../rules/day.ts'
 import { lines } from '../rules/receipt.ts'
+import type { DayRecord } from '../rules/record.ts'
 import { weekOf } from '../rules/week.ts'
 import { Link } from '../ui/bits.tsx'
 import { useApp } from '../ui/state.ts'
+
+/** The first thing written that day, to know it by. */
+const glimpse = (d: DayRecord) => (d.printed ? ([d.well, d.missed, d.tomorrow].flatMap(lines)[0] ?? 'No words') : 'Not finished')
 
 export function Receipts() {
   const { all, now } = useApp()
@@ -19,7 +23,7 @@ export function Receipts() {
           <ul>
             {days.map((day) => {
               const d = all!.days[day]!
-              return <li key={day}><Link to={`/receipt/${day}`}><b>{shortDay(day, today).replace(/, \d{4}$/, '')}</b><span dir="auto">{d.printed ? lines(d.well)[0] : 'Not finished'}</span></Link></li>
+              return <li key={day}><Link to={`/receipt/${day}`}><b>{shortDay(day, today).replace(/, \d{4}$/, '')}</b><span dir="auto">{glimpse(d)}</span></Link></li>
             })}
           </ul>
         </section>
@@ -58,7 +62,7 @@ export function Week({ start }: { start: string | undefined }) {
       {quotes('Missed', w.missed)}
       {w.why.length > 0 && <section><h2>Why</h2><ul className="quotes">{w.why.map((y) => <li key={y.label}><span>{y.label}</span> <small>{times(y.times)}</small></li>)}</ul></section>}
       {w.things.map((t) => (
-        <section key={t.label}><h2 dir="auto">{t.label}</h2><p>{([['Yes', t.yes], ['Partly', t.partly], ['Not today', t.no]] as const).filter(([, n]) => n).map(([l, n]) => `${l} ${times(n)}`).join(', ')}</p></section>
+        <section key={t.label}><h2 dir="auto">{t.label}</h2><p>{([['Yes', t.yes], ['Partly', t.partly], ['Not today', t.no]] as const).filter(([, n]) => n).map(([l, n], i) => `${i ? l.toLowerCase() : l} ${times(n)}`).join(', ')}</p></section>
       ))}
     </main>
   )

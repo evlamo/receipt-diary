@@ -2,14 +2,14 @@ import { Component, StrictMode, useEffect, useRef, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { isDay } from './rules/day.ts'
 import { allowed, CheckIn } from './screens/checkin.tsx'
-import { Correct, OneDay, Today } from './screens/day.tsx'
+import { Edit, OneDay, Today } from './screens/day.tsx'
 import { Receipts, Week } from './screens/past.tsx'
 import { Settings } from './screens/settings.tsx'
 import { First, Welcome } from './screens/welcome.tsx'
 import { Button, Link } from './ui/bits.tsx'
 import { offline } from './ui/offline.ts'
 import { go, usePath } from './ui/router.ts'
-import { refresh, start, useApp } from './ui/state.ts'
+import { moved, refresh, start, useApp } from './ui/state.ts'
 import './ui/app.css'
 
 const PAGES = [['/', 'Today'], ['/receipts', 'Receipts'], ['/week', 'Week'], ['/settings', 'Settings']] as const
@@ -33,7 +33,7 @@ function screen(path: string, app: ReturnType<typeof useApp>): ReactNode {
     const d = days[a]
     if (name === 'check-in') return <Opened key={a} day={a} step={Number(b) || 1} />
     if (name === 'receipt' && d) return <OneDay record={d} />
-    if (name === 'correct') return <Corrected key={a} day={a} />
+    if (name === 'edit') return <Edited key={a} day={a} />
   }
   return <Go to="/" />
 }
@@ -44,25 +44,26 @@ function Opened({ day, step }: { day: string; step: number }) {
   const first = useRef(all!.days[day]?.printed ? `/receipt/${day}` : allowed(day, day in all!.days, now) ? null : '/')
   return first.current === null ? <CheckIn day={day} step={step} /> : <Go to={first.current} />
 }
-function Corrected({ day }: { day: string }) {
+function Edited({ day }: { day: string }) {
   const { all } = useApp()
   const ok = useRef(Boolean(all!.days[day]?.printed))
-  return ok.current ? <Correct day={day} /> : <Go to="/" />
+  return ok.current ? <Edit day={day} /> : <Go to="/" />
 }
 
 function App() {
   const path = usePath()
   const app = useApp()
-  const moved = useRef(false)
+  const opened = useRef(false)
   useEffect(() => {
-    if (!moved.current) { moved.current = true; return }
+    if (!opened.current) { opened.current = true; return }
+    moved()
     // Screen readers and keyboards start at the top of the new screen.
     const main = document.getElementById('main')
     if (main && !main.contains(document.activeElement)) { main.tabIndex = -1; main.focus({ preventScroll: true }) }
   }, [path])
 
   const fresh = !app.all || (!app.all.me && !Object.keys(app.all.days).length)
-  const bare = /^\/(first|check-in|correct)/.test(path) || (fresh && path !== '/settings')
+  const bare = /^\/(first|check-in|edit)/.test(path) || (fresh && path !== '/settings')
   const page = `/${path.split('/')[1]}`
   return (
     <>

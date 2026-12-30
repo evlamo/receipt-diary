@@ -25,6 +25,6 @@ test('every receipt ends with the same lines', () => {
 
 test('empty parts leave no heading and no double rule behind', () => {
   const d = { ...blankDay('2026-12-29'), printed: '2026-12-29T21:00' }
-  expect(kinds(d)).toEqual(['title', 'center', 'pair', 'rule', 'center', 'rule', 'total', 'rule', 'center', 'bars'])
-  expect(kinds({ ...d, tomorrow: 'Call' })).toEqual(['title', 'center', 'pair', 'rule', 'head', 'text', 'rule', 'total', 'rule', 'center', 'bars'])
+  expect(kinds(d)).toEqual(['title', 'center', 'center', 'rule', 'center', 'rule', 'total', 'rule', 'center', 'bars'])
+  expect(kinds({ ...d, tomorrow: 'Call' })).toEqual(['title', 'center', 'center', 'rule', 'head', 'text', 'rule', 'total', 'rule', 'center', 'bars'])
 })
