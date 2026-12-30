@@ -9,6 +9,9 @@ What changed in Receipts, newest first.
 - **Print receipt** is now **Get receipt**
 - **Restore a backup** opens the file picker right on the first screen
 - **Save picture**, **Edit** and **Delete** stay at the foot of the window
+- Every receipt now ends with "Nothing owed for this day". The old closing line was too close to one in another app. Saved days are not changed, and open with the new line
+- The second half of a double click on a button does nothing, so it can't take back a number or skip a question
+- The first screen says that every day comes to the same total
 - Stress is written in words on the receipt, such as "high, 4 / 5"
 - **Why?** says when one reason stands for a whole list
 - The screens say how far back a check-in can go, and that clearing the browser deletes the diary
@@ -16,6 +19,7 @@ What changed in Receipts, newest first.
 - Settling a difference between two tabs says that it saved, and no longer claims that it did not
 - The menu and the week fit a phone at 200 percent zoom
 - Week reaches receipts dated ahead, and the picture keeps right-to-left lines in order
+- The build works with Windows folder names. It was never run on Windows
 - Backups are now version 2. Files of version 1 still restore
 
 ## 1.0.0, December 30, 2026

@@ -49,7 +49,7 @@ A receipt never moves when you travel.
 
 ## On the receipt
 
-The date, your name and the time you got it, your numbers (stress also in words, from very low to very high), what went well, what got missed and why, your own things, one thing for tomorrow, the total and the thanks. What you skipped is left out. The total is always 1 day.
+The date, your name and the time you got it, your numbers (stress also in words, from very low to very high), what went well, what got missed and why, your own things, one thing for tomorrow, the total and the closing line. What you skipped is left out. The total is always 1 day.
 
 If you got it on another date than the day itself, that date stands beside the time. Editing doesn't change the time.
 

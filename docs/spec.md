@@ -6,8 +6,8 @@ Receipts is a page for the end of the day. You answer a few short questions, and
 
 ## The rules above all others
 
-1. Showing up is what counts. Every receipt ends with the same total and the same thanks, whatever the day was like.
-2. A missed day is never mentioned. There is no streak, no gap and no reminder of it.
+1. Showing up is what counts. Every receipt ends with the same total and the same line, whatever the day was like.
+2. No streaks, and no count of missed days. When yesterday has no receipt, the Today screen offers it as a plain choice, and says nothing about missing it.
 3. The page repeats what you wrote. It gives no advice, no score for the day and no reason you didn't pick yourself.
 4. Nothing saved is replaced or deleted without telling you first.
 5. Nothing leaves the browser unless you save a picture or a backup yourself.
@@ -18,7 +18,7 @@ Each screen has one main button.
 
 | Screen | What it is for | Main button |
 |---|---|---|
-| Welcome | Says what this is, who can read it, and that it is a diary and not health help. Shows an example receipt. Seen until the first questions are answered or skipped. | Start |
+| Welcome | Says what this is, that every day comes to the same total, who can read it, that clearing the browser deletes it, and that it is a diary and not health help. Shows an example receipt. Seen until the first questions are answered or skipped. | Start |
 | First questions | Two questions, one per screen | Skip, or Next once something is typed |
 | Today | The day, and what you wrote yesterday for today. Once there is a receipt, it is shown here. | Check in, or Continue |
 | Check-in | One question per screen, four or five in all | Skip or Next, and Get receipt on the last one |
@@ -41,7 +41,7 @@ There are only two because nothing is asked that isn't used.
 
 ## The check-in
 
-Every question can be skipped. Every answer is saved as it is given.
+Every question can be skipped. Every answer is saved as it is given. The second press of a double click on a button does nothing, so it can't take back a number or skip a question.
 
 1. **How was the day?** Mood, Energy, Focus and Stress, each from 1 (low) to 5 (high). The screen says that for stress 5 is the hardest. Pressing the chosen number again clears it.
 2. **What went well?** One thing per line, up to 10,000 characters.
@@ -67,7 +67,7 @@ Printed in this order. A part with nothing in it is left out.
 4. What got missed, the same way, and why. One reason under several things says that it is for all.
 5. Their own things, with the answer. The words are kept as they were that night, even if Settings change later.
 6. One thing for tomorrow.
-7. **Total: 1 day**, then **Thank you for showing up**. Always the same.
+7. **Total: 1 day**, then **Nothing owed for this day**. Always the same.
 8. A barcode of the date, and nothing but the date.
 
 If every question was skipped it says "Nothing written down", and ends the same way.

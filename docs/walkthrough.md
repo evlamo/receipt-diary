@@ -21,7 +21,7 @@ The front page shows the day. If you wrote something for today the night before,
 
 Press **Check in**. Each screen asks one thing. Once you answer, **Skip** turns into **Next**.
 
-**How was the day?** Pick a number from 1 (low) to 5 (high) for any of the four. For stress, 5 is the hardest. Press the number again to take it back.
+**How was the day?** Pick a number from 1 (low) to 5 (high) for any of the four. For stress, 5 is the hardest. Press the number again to take it back. A double click counts as one press.
 
 ![Four rows, Mood, Energy, Focus and Stress, each with the numbers 1 to 5.](images/check-in.png)
 
@@ -71,4 +71,4 @@ If you forgot last night, the front page offers **Check in for yesterday** until
 
 Your receipts are only in this browser, and clearing the browser's data deletes them. In **Settings**, press **Save a backup** now and then, and put the file somewhere private. Anyone who opens it can read it.
 
-To move to another device, open Receipts there press **Restore a backup** on the first screen or in **Settings**, and pick the file. It tells you what it will do before it does it.
+To move to another device, open Receipts there, press **Restore a backup** on the first screen or in **Settings**, and pick the file. It tells you what it will do before it does it.

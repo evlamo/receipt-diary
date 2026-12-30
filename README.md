@@ -2,7 +2,7 @@
 
 A few short questions at the end of the day, printed as a till slip. Everything stays in your browser.
 
-<p align="center"><img src="docs/images/receipt.png" width="380" alt="A till slip with torn edges. Tuesday, December 29, 2026. Mood 4 out of 5, energy 2, focus 3, stress 2. Went well: long walk before work, soup came out right. Missed: expense report, why: put it off. Guitar: partly. A walk: yes. For tomorrow: expense report before ten. Total: 1 day. Thank you for showing up. A barcode."></p>
+<p align="center"><img src="docs/images/receipt.png" width="380" alt="A till slip with torn edges. Tuesday, December 29, 2026. Mood 4 out of 5, energy 2, focus 3, stress 2. Went well: long walk before work, soup came out right. Missed: expense report, why: put it off. Guitar: partly. A walk: yes. For tomorrow: expense report before ten. Total: 1 day. Nothing owed for this day. A barcode."></p>
 
 It is for people who want to end the day by looking at it for a minute, and don't want an account, a streak or a chart.
 
@@ -17,7 +17,7 @@ It is for people who want to end the day by looking at it for a minute, and don'
 5. **Shows the week.** What the receipts say, side by side. No averages, trends or guesses about causes.
 6. **Backs up, restores and deletes everything.**
 
-Every receipt ends with the same total, 1 day, and the same thanks. A missed day is never mentioned.
+Every receipt ends the same way: total, 1 day, and nothing owed. No streaks, and no count of missed days.
 
 ## Quick start
 
@@ -29,6 +29,8 @@ npm start
 ```
 
 Open the address it prints and press **Start**. The [walk-through](docs/walkthrough.md) goes through one evening.
+
+These steps have been run on a Mac only. The build is written to work with Windows folder names too, but **it was never run on Windows**.
 
 `npm run build` writes plain files to `dist/`. Any static file host can serve them, from any folder. Use an address that starts with `https://`, because browsers only keep a page for offline use there or on `localhost`.
 
@@ -64,7 +66,19 @@ The tests run in Chromium only, at phone and computer sizes. These are **not tes
 - the share sheet that **Save picture** opens on a phone
 - listening to it with a real screen reader (automatic accessibility checks find no faults)
 - the browser's own freeze and return of a page with the back button. The tests send the page the same signal instead.
+- installing or building it on Windows. One test gives the build script made-up Windows folder names
 - years of use, or a device whose storage is truly full (the tests fake that error)
+
+## Similar tools
+
+Printing a day as a receipt is not a new idea. These do it too. What follows is from their own pages, read on December 30, 2026. Apps change, so check before you choose.
+
+- [Tapeday](https://allthingsn.com/apps/receiptd/web/), called Receiptd before, runs in the browser and on the iPhone. It is free, without an account, and keeps receipts on the device. It has four kinds of receipt. The iPhone app can also fill in steps, sleep and calendar plans, and makes week, month and year receipts.
+- [Daily Receipt](https://yuzool.com/daily-receipt/) runs in the browser. It is free, without an account, and works offline. You type in the day's numbers, such as steps and sleep, and a cashier comments on them. It has a weekly receipt too.
+- [DaySlip](https://apps.apple.com/us/app/dayslip-daily-receipt-maker/id6760953122) is an iPhone app. You list what you did, or close the day with three short reflections. It can print a photo in dots. More designs cost a one-time payment.
+- [PrintDiary](https://apps.apple.com/us/app/printdiary/id6755822053) is an iPhone app that prints each note you write as its own slip, on a timeline of the day. It has a one-time purchase.
+
+They do more than this one. Receipts is for you if you want the same few questions each evening, one note handed to the next day, an ending that never changes, and code you can read.
 
 ## Who should use something else
 

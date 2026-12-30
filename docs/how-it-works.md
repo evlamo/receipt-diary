@@ -38,9 +38,13 @@ Tabs tell each other about a save over a `BroadcastChannel`. A tab that missed t
 
 Screens live after the `#`, such as `#/receipt/2026-12-29`, so any file host works. `src/ui/router.ts` remembers where a check-in was opened. After the receipt, the back button skips its questions. A screen with unsaved changes can stop the page from moving on.
 
+## Double clicks
+
+`src/ui/twice.ts` drops the second of two presses at one spot within 350 milliseconds. Without it, a double click would take back the number just picked or skip the next question. Links, text boxes and the keyboard are left alone.
+
 ## Offline, and what the page may load
 
-`scripts/build-sw.ts` lists the built files and names the cache after a hash of them. A new version waits until the person presses **Reload**.
+`scripts/build-sw.ts` lists the built files and names the cache after a hash of them. A new version waits until the person presses **Reload**. It turns Windows folder names into web addresses. `tests/unit/build.test.ts` checks that with made-up names, and nobody has run it on Windows.
 
 The built page has a Content Security Policy that allows its own files and nothing else, with no inline scripts or styles. `vite.config.ts` holds it. The dev server runs without it, so check a new feature in the build too.
 

@@ -1,6 +1,6 @@
 # Contributing
 
-Bug reports and small fixes are welcome. The most useful thing right now is a report from a browser or phone that isn't tested yet: Safari, Firefox, or any real phone.
+Bug reports and small fixes are welcome. The most useful thing right now is a report from a browser or phone that isn't tested yet: Safari, Firefox, or any real phone. Nobody has built it on Windows yet either.
 
 ## Reporting a problem
 
@@ -34,7 +34,7 @@ npm run dev
 
 - **Nothing leaves the browser** unless the person saves a picture or a backup.
 - **Nothing saved is replaced or deleted without telling the person.** That goes for other tabs and for restores too.
-- **Every day ends the same way.** No points, streaks, grades or reminders of missed days.
+- **Every day ends the same way.** No points, streaks, grades or counts of missed days.
 - **It repeats, and never advises.** No guesses about causes, and nothing about drinking, drugs, money or health.
 - **A day is the person's own day.** Use the functions in `src/rules/day.ts`, never `toISOString`.
 - **Old backups must keep opening.** If the format changes, raise its version and read the old one.
