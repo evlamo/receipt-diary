@@ -146,6 +146,12 @@ test('backup, delete everything, restore', async ({ page }) => {
   await expect(page.getByLabel('Name on the receipt')).toHaveValue('Sam')
 })
 
+test('a backup made right after typing has the last words in it', async ({ page }) => {
+  await open(page, [day('2026-12-29')], { path: '/settings' })
+  await page.getByLabel('Name on the receipt').fill('Sam')
+  expect(JSON.parse(await backup(page))).toMatchObject({ app: 'receipts', version: 1, me: { name: 'Sam' }, days: [{ day: '2026-12-29' }] })
+})
+
 test('a restore says which days differ, and replaces them only when told to', async ({ page }) => {
   await open(page, [day('2026-12-29', { well: 'In the file' })], { path: '/settings' })
   const text = await backup(page)

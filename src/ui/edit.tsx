@@ -34,6 +34,8 @@ export function useEditor<T extends Saved>(blank: T, stored: T | null, auto: boo
     const unload = (e: BeforeUnloadEvent) => { if (editor.dirty) { flush(); e.preventDefault() } }
     document.addEventListener('visibilitychange', hidden)
     addEventListener('beforeunload', unload)
+    // Leaving a box saves it at once, so a backup made right after typing has the last word in it.
+    document.addEventListener('focusout', flush)
     setGuard((to) => {
       if (!editor.dirty) return true
       if (auto) void latest.current().then((ok) => { if (ok) go(to, { force: true }); else setLeaving(to) })
@@ -44,6 +46,7 @@ export function useEditor<T extends Saved>(blank: T, stored: T | null, auto: boo
       clearTimeout(timer.current)
       document.removeEventListener('visibilitychange', hidden)
       removeEventListener('beforeunload', unload)
+      document.removeEventListener('focusout', flush)
       setGuard(null)
       editor.onChange = () => {}
     }
