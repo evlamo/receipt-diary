@@ -1,10 +1,8 @@
 import { readFileSync } from 'node:fs'
 import type { Page } from '@playwright/test'
 import { LIMITS } from '../../src/rules/record.ts'
-import { day, expect, heading, open, press, slip, sound, stored, test } from './help.ts'
+import { day, expect, heading, onward, open, press, slip, sound, stored, test } from './help.ts'
 
-/** The one button that goes on, whatever it says. */
-const onward = (page: Page) => page.locator('form.ask button[type=submit]').click()
 /** Puts text in the way a paste or a dictation does: all of it at once, under whatever limit the box itself has. */
 const pour = async (page: Page, label: string, text: string) => { await page.getByLabel(label, { exact: true }).focus(); await page.keyboard.insertText(text) }
 const flat = (s: string | null) => (s ?? '').replace(/\s+/g, ' ')

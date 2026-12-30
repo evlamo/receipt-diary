@@ -10,6 +10,7 @@ import { Button, Link } from './ui/bits.tsx'
 import { offline } from './ui/offline.ts'
 import { go, usePath } from './ui/router.ts'
 import { moved, refresh, start, useApp } from './ui/state.ts'
+import './ui/twice.ts'
 import './ui/app.css'
 
 const PAGES = [['/', 'Today'], ['/receipts', 'Receipts'], ['/week', 'Week'], ['/settings', 'Settings']] as const

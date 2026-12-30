@@ -48,7 +48,36 @@ export const stored = (page: Page) => page.evaluate(() => new Promise<Record<str
   }
 }))
 
-export const press = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).click()
+const pressed = new WeakMap<Page, number>()
+/** Presses as far apart as a person's. Two at one spot in less time are a double click, which counts once. */
+export async function pace(page: Page) {
+  const rest = 400 - (performance.now() - (pressed.get(page) ?? 0))
+  if (rest > 0) await page.waitForTimeout(rest)
+}
+export async function press(page: Page, name: string | null) {
+  await pace(page)
+  await (name === null ? page.locator('form.ask button[type=submit]') : page.getByRole('button', { name, exact: true })).click()
+  pressed.set(page, performance.now())
+}
+/** The one button that goes on, whatever it says. */
+export const onward = (page: Page) => press(page, null)
+
+/** How many lines of ink a saved picture has between the edges of its paper. The dashed rules are too thin to count. */
+export const bands = (page: Page, png: Buffer) => page.evaluate(async (data) => {
+  const image = await createImageBitmap(new Blob([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))]))
+  const c = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height }).getContext('2d')!
+  c.drawImage(image, 0, 0)
+  const { data: p } = c.getImageData(0, 0, image.width, image.height)
+  let [found, tall] = [0, 0]
+  for (let y = 0; y <= image.height; y++) {
+    let ink = false
+    for (let x = 0; x < image.width && !ink; x++) ink = y < image.height && p[(y * image.width + x) * 4]! < 110
+    if (ink) { tall++; continue }
+    if (tall > 12) found++
+    tall = 0
+  }
+  return found
+}, png.toString('base64'))
 export const heading = (page: Page, name: string | RegExp) => expect(page.getByRole('heading', { level: 1, name })).toBeVisible()
 export const slip = (page: Page) => page.getByRole('article', { name: /^Receipt for/ })
 

@@ -1,9 +1,8 @@
 import type { Page } from '@playwright/test'
-import { day, EVENING, expect, heading, open, press, slip, sound, stored, test } from './help.ts'
+import { day, EVENING, expect, heading, onward, open, press, slip, sound, stored, test } from './help.ts'
 
 const at = (page: Page, when: string) => page.clock.setFixedTime(new Date(when))
 const wake = (page: Page) => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
-const onward = (page: Page) => page.locator('form.ask button[type=submit]').click()
 const NEXT_EVENING = '2026-12-30T22:00:00-05:00'
 const question = (page: Page) => page.getByRole('dialog', { name: 'Which day is this check-in for?' })
 
