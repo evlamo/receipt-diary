@@ -25,8 +25,8 @@ test('a bad day ends exactly like a good one', () => {
   const [a, b] = [receiptOf(good, ''), receiptOf(bad, '')]
   expect(a.total).toBe('1 day')
   expect(b.total).toBe(a.total)
-  expect(b.thanks).toBe(a.thanks)
-  expect(b.thanks).toBe('Thank you for showing up')
+  expect(b.closing).toBe(a.closing)
+  expect(b.closing).toBe('Nothing owed for this day')
 })
 
 test('parts that were skipped are left out, and nothing is made up for them', () => {
@@ -35,7 +35,7 @@ test('parts that were skipped are left out, and nothing is made up for them', ()
   expect([r.well, r.missed, r.things, r.why, r.tomorrow]).toEqual([[], [], [], null, ''])
   expect(r.blank).toBe(false)
   expect(receiptOf(day({ well: ' \n ' }), '').blank).toBe(true)
-  expect(receiptOf(day(), '').thanks).toBe('Thank you for showing up')
+  expect(receiptOf(day(), '').closing).toBe('Nothing owed for this day')
 })
 
 test('a reason without a miss is still kept', () => {

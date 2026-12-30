@@ -47,11 +47,20 @@ test('a page left open overnight moves on to the new day, with last night’s no
   await expect(slip(page)).toHaveCount(0)
 })
 
-test('a missed day is never mentioned', async ({ page }) => {
+test('no streaks, and no count of missed days', async ({ page }) => {
+  const count = /streak|in a row|missed a day|missed days|days? ago|days? missed|last receipt|\bgap\b/i
   await open(page, [day('2026-12-20'), day('2026-12-29')])
   for (const path of ['/', '/receipts', '/week', '/settings']) {
     await page.goto(`./#${path}`)
-    await expect(page.locator('body')).not.toContainText(/streak|in a row|missed a day|days ago|yesterday/i)
+    await expect(page.locator('body')).not.toContainText(count)
+    await expect(page.locator('body')).not.toContainText(/yesterday/i)
+  }
+  // An ordinary evening after a missed one. Yesterday is offered, in the same words as to anyone, and nothing else is said of it.
+  await open(page, [day('2026-12-20'), day('2026-12-29')], { at: '2026-12-31T21:00:00-05:00' })
+  await expect(page.getByRole('main')).toHaveText('Thursday, December\u00a031Check inCheck in for yesterdayOlder days can’t be added.')
+  for (const path of ['/', '/receipts', '/week', '/settings']) {
+    await page.goto(`./#${path}`)
+    await expect(page.locator('body')).not.toContainText(count)
   }
 })
 

@@ -14,7 +14,7 @@ export interface Receipt {
   tomorrow: string
   blank: boolean
   total: string
-  thanks: string
+  closing: string
 }
 
 export const lines = (text: string): string[] => text.split('\n').map((l) => l.trim()).filter(Boolean)
@@ -40,6 +40,6 @@ export function receiptOf(d: DayRecord, name: string): Receipt {
     ...said,
     blank: Object.values(said).every((v) => !v || v.length === 0),
     total: '1 day',
-    thanks: 'Thank you for showing up',
+    closing: 'Nothing owed for this day',
   }
 }

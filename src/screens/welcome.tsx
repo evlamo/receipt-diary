@@ -17,10 +17,11 @@ export function Welcome() {
     <main id="main" className="welcome">
       <div>
         <h1>A receipt for your day</h1>
-        <p>A few short questions each evening, then your day as a till slip.</p>
+        <p>A few short questions each evening, then your day as a till slip. Every day comes to the same total.</p>
         <div className="acts"><Button look="main" onClick={() => go('/first/1')}>Start</Button></div>
         <ul className="plain">
           <li>Everything stays in this browser. Anyone who uses this browser can read it.</li>
+          <li>Clearing this browser’s data deletes your receipts, so save a backup now and then.</li>
           <li>This is a diary, not medical or mental health help.</li>
         </ul>
         <div className="again"><Restore look="quiet" /></div>

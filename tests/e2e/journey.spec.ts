@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { day, EVENING, expect, heading, open, press, slip, sound, stored, test } from './help.ts'
+import { bands, day, EVENING, expect, heading, open, press, slip, sound, stored, test } from './help.ts'
 
 test('from the first visit to a printed receipt and its picture', async ({ page }) => {
   await page.clock.setFixedTime(new Date(EVENING))
@@ -7,6 +7,8 @@ test('from the first visit to a printed receipt and its picture', async ({ page 
   await heading(page, 'A receipt for your day')
   await expect(page.getByText('This is a diary, not medical or mental health help.')).toBeVisible()
   await expect(page.getByText('Anyone who uses this browser can read it.')).toBeVisible()
+  await expect(page.getByText('Clearing this browser’s data deletes your receipts, so save a backup now and then.')).toBeVisible()
+  await expect(page.getByText('Every day comes to the same total.')).toBeInViewport({ ratio: 1 })
   await press(page, 'Start')
   await page.getByLabel('Name').fill('Sam')
   await press(page, 'Next')
@@ -18,6 +20,8 @@ test('from the first visit to a printed receipt and its picture', async ({ page 
   await heading(page, 'How was the day?')
   await page.getByRole('group', { name: 'Mood' }).getByRole('radio', { name: '4' }).click()
   await page.getByRole('group', { name: 'Stress' }).getByRole('radio', { name: '2' }).click()
+  // Any faster is a double click, and does not take the number back.
+  await page.waitForTimeout(400)
   await page.getByRole('group', { name: 'Stress' }).getByRole('radio', { name: '2' }).click()
   await press(page, 'Next')
   await page.getByLabel('What went well?').fill('Long walk before work\nSoup came out right')
@@ -34,7 +38,7 @@ test('from the first visit to a printed receipt and its picture', async ({ page 
   await expect(slip(page)).toContainText('Tuesday, December 29, 2026')
   expect((await slip(page).locator('p').allInnerTexts()).map((t) => t.replace(/\s+/g, ' ').toLowerCase())).toEqual([
     'receipt', 'tuesday, december 29, 2026', 'sam 9:41 pm', 'mood 4 / 5', 'went well', 'long walk before work', 'soup came out right',
-    'missed', 'expense report', 'why put it off', 'guitar partly', 'for tomorrow', 'call at nine', 'total 1 day', 'thank you for showing up',
+    'missed', 'expense report', 'why put it off', 'guitar partly', 'for tomorrow', 'call at nine', 'total 1 day', 'nothing owed for this day',
   ])
 
   await page.evaluate(() => { Object.defineProperty(navigator, 'canShare', { value: undefined }) })
@@ -43,6 +47,8 @@ test('from the first visit to a printed receipt and its picture', async ({ page 
   const png = readFileSync(await file.path())
   expect(png.subarray(1, 4).toString()).toBe('PNG')
   expect(png.readUInt32BE(16)).toBe(1080)
+  // The fifteen lines above, and the barcode.
+  expect(await bands(page, png)).toBe(16)
 
   // The back button goes to where the check-in was opened, not through its questions.
   await page.goBack()
@@ -50,7 +56,7 @@ test('from the first visit to a printed receipt and its picture', async ({ page 
   await expect(page.getByLabel('One thing for tomorrow')).toHaveCount(0)
 })
 
-test('everything can be skipped, and the receipt still says thank you', async ({ page }) => {
+test('everything can be skipped, and the receipt still ends like any other', async ({ page }) => {
   await page.clock.setFixedTime(new Date(EVENING))
   await page.goto('./')
   for (const b of ['Start', 'Skip']) await press(page, b)
@@ -61,7 +67,7 @@ test('everything can be skipped, and the receipt still says thank you', async ({
   await heading(page, 'One thing for tomorrow')
   await press(page, 'Get receipt')
   await expect(slip(page)).toContainText('Nothing written down')
-  await expect(slip(page)).toContainText('Thank you for showing up')
+  await expect(slip(page)).toContainText('Nothing owed for this day')
   await page.reload()
   await expect(slip(page)).toBeVisible()
 })

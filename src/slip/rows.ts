@@ -25,7 +25,7 @@ export function rowsOf(r: Receipt): Row[] {
     rule,
     { kind: 'total', left: 'Total', right: r.total },
     rule,
-    { kind: 'center', text: r.thanks },
+    { kind: 'center', text: r.closing },
     { kind: 'bars', day: r.day },
   ]
 }
