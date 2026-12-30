@@ -135,6 +135,12 @@ dialog h2 { margin-bottom: 10px; font-size: 21px; line-height: 1.25; }
   dialog .acts, .settings .acts { flex-direction: column; align-items: stretch; }
 }
 
+/* The narrowest phones: the five numbers go under their name, so each stays wide enough for a thumb. */
+@media (max-width: 369px) {
+  .pick.row legend { float: none; line-height: 1.4; margin-bottom: 6px; }
+  .pick.row + .pick.row { margin-top: 16px; }
+}
+
 @media (min-width: 900px) {
   main { padding-top: 56px; }
   .top nav { padding-top: 14px; }

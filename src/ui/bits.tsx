@@ -40,7 +40,11 @@ export function Pick<T extends string | number>({ label, hint, options, value, o
       <div>
         {options.map(([v, text]) => (
           <label key={v}>
-            <input type="radio" name={name} checked={value === v} onChange={() => onPick(v)} onClick={() => { if (value === v) onPick(null) }} />
+            <input
+              type="radio" name={name} checked={value === v} onChange={() => onPick(v)} onClick={() => { if (value === v) onPick(null) }}
+              // Browsers do nothing when the space bar is pressed on the chosen one.
+              onKeyDown={(e) => { if (e.key === ' ' && value === v) { e.preventDefault(); onPick(null) } }}
+            />
             <span>{text}</span>
           </label>
         ))}
