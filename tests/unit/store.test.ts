@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, expect, test } from 'vitest'
-import { blankDay, blankMe, type DayRecord, type Me } from '../../src/rules/record.ts'
+import { blankDay, blankMe, LIMITS, type DayRecord, type Me } from '../../src/rules/record.ts'
 import { backupText, planOf, readBackup } from '../../src/store/backup.ts'
 import { change, readAll, remove, restore, wipe } from '../../src/store/db.ts'
 import { Editor } from '../../src/store/editor.ts'
@@ -198,10 +198,23 @@ test('damaged, foreign and newer files are refused whole', () => {
   const broken = (f: (o: any) => void) => { const o = structuredClone(ok); f(o); return () => readBackup(JSON.stringify(o)) }
   expect(() => readBackup(JSON.stringify(ok))).not.toThrow()
   for (const text of ['', 'hello', '[]', 'null', '{"app":"other"}', JSON.stringify(ok).slice(0, -20)]) expect(() => readBackup(text), text).toThrow(/isn’t a Receipts backup/)
-  expect(broken((o) => { o.version = 2 })).toThrow(/newer version/)
+  expect(broken((o) => { o.version = 3 })).toThrow(/newer version/)
   for (const f of [
-    (o: any) => { o.days[0].day = '2026-02-30' }, (o: any) => { o.days[0].mood = 6 }, (o: any) => { o.days[0].mood = '4' }, (o: any) => { o.days[0].well = 'x'.repeat(401) },
+    (o: any) => { o.days[0].day = '2026-02-30' }, (o: any) => { o.days[0].mood = 6 }, (o: any) => { o.days[0].mood = '4' }, (o: any) => { o.days[0].well = ['x'] }, (o: any) => { o.me.name = 'x'.repeat(LIMITS.name + 1) },
     (o: any) => { o.days[0].why = 'toString' }, (o: any) => { o.days[0].things = [{ label: 'Guitar', answer: 'maybe' }] }, (o: any) => { o.days[0].things = [{ label: '', answer: 'yes' }] },
     (o: any) => { o.days[0].printed = 'yesterday' }, (o: any) => { delete o.days[0].missed }, (o: any) => { o.days.push(o.days[0]) }, (o: any) => { o.days = {} }, (o: any) => { o.me.things = ['a'] }, (o: any) => { o.me.name = 5 },
   ]) expect(broken(f), String(f)).toThrow(/damaged/)
+})
+
+test('a file from the first version still restores, and a new one says that it needs the new version', () => {
+  const days = [day({ well: 'x'.repeat(400), missed: 'y'.repeat(400), tomorrow: 'z'.repeat(140), printed: '2026-12-29T21:41' })]
+  const old = JSON.stringify({ app: 'receipts', version: 1, saved: '2026-12-29T21:50', me: me({ name: 'Sam' }), days })
+  expect(readBackup(old)).toEqual({ me: me({ name: 'Sam' }), days })
+  // The first version took no answer over 400 characters, and would call such a file damaged.
+  expect(JSON.parse(backupText({ me: null, days: {} }, '2026-12-30T10:00')).version).toBe(2)
+})
+
+test('whatever was saved comes back from a backup, however long it is', () => {
+  const d = day({ well: 'x'.repeat(LIMITS.long + 1), missed: 'y'.repeat(50_000), tomorrow: 'z'.repeat(LIMITS.short + 1) })
+  expect(file([d]).days).toEqual([d])
 })

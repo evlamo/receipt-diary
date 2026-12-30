@@ -38,12 +38,16 @@ export function wrap(text: string, width: number, measure: (s: string) => number
   return out
 }
 
+/** Whether the first letter of a line belongs to a script written from right to left, as `dir="auto"` decides on the page. */
+const rtl = (text: string) => /[\p{Script=Hebrew}\p{Script=Arabic}\p{Script=Syriac}\p{Script=Thaana}\p{Script=Nko}]/u.test(/\p{L}/u.exec(text)?.[0] ?? '')
+
 /** Goes through the receipt once. Without `paint` it only measures. */
 function lay(c: CanvasRenderingContext2D, r: Receipt, paint: boolean): number {
   let y = EDGE + 92
   const put = (text: string, x: number, align: CanvasTextAlign, at = y) => { if (paint) { c.textAlign = align; c.fillText(text, x, at) } }
   const block = (text: string, size: number, x: number, width: number, align: CanvasTextAlign) => {
     c.font = font(size)
+    c.direction = rtl(text) ? 'rtl' : 'ltr'
     for (const l of wrap(text, width, (s) => c.measureText(s).width)) { y += size * 1.38; put(l, x, align, y - size * 0.38) }
   }
   rowsOf(r).forEach((row, i, all) => {
@@ -63,6 +67,7 @@ function lay(c: CanvasRenderingContext2D, r: Receipt, paint: boolean): number {
         const inset = row.kind === 'why' ? 48 : 0
         const [left, right] = row.kind === 'total' ? [row.left.toUpperCase(), row.right.toUpperCase()] : [row.left, row.right]
         c.font = font(size)
+        c.direction = 'ltr'
         put(right, RIGHT, 'right', y + size)
         block(left, size, LEFT + inset, INNER - inset - c.measureText(right).width - 46, 'left')
         break

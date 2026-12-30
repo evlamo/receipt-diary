@@ -1,4 +1,4 @@
-import { SCORES, type DayRecord, type Thing } from './record.ts'
+import { LIMITS, SCORES, type DayRecord, type Thing } from './record.ts'
 
 export type Step = 'numbers' | 'well' | 'missed' | 'things' | 'tomorrow'
 
@@ -27,8 +27,13 @@ export function answered(d: DayRecord, step: Step): boolean {
   }
 }
 
-/** Where to go on: the question after the last answered one, counted from 1. */
+const MOST: Partial<Record<Step, number>> = { well: LIMITS.long, missed: LIMITS.long, tomorrow: LIMITS.short }
+export const tooLong = (d: DayRecord, step: Step): boolean => String(d[step as 'well']).length > (MOST[step] ?? Infinity)
+
+/** Where to go on: an answer that is too long, or else the question after the last answered one. Counted from 1. */
 export function firstOpen(d: DayRecord, things: readonly string[]): number {
   const steps = stepsFor(things)
+  const long = steps.findIndex((s) => tooLong(d, s))
+  if (long >= 0) return long + 1
   return Math.min(steps.findLastIndex((s) => answered(d, s)) + 2, steps.length)
 }

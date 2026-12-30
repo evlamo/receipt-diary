@@ -31,9 +31,13 @@ export interface DayRecord {
 /** The first two answers. */
 export interface Me { key: 'me'; name: string; things: string[] }
 
-export const LIMITS = { long: 400, short: 140, thing: 40, name: 30, things: 3 } as const
+/** Characters, as the browser counts them. No box cuts at these: a longer text stays whole, and the page asks for a shorter one. */
+export const LIMITS = { long: 10_000, short: 140, thing: 40, name: 30, things: 3 } as const
 
 export const blankDay = (day: Day): DayRecord => ({ day, mood: null, energy: null, focus: null, stress: null, well: '', missed: '', why: null, things: [], tomorrow: '', printed: null })
 export const blankMe = (): Me => ({ key: 'me', name: '', things: ['', '', ''] })
+
+/** Whether a first answer is too long to be saved. */
+export const longMe = (m: Me): boolean => m.name.length > LIMITS.name || m.things.some((t) => t.length > LIMITS.thing)
 
 export const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b)

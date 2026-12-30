@@ -2,7 +2,8 @@ import { isDay, isStamp } from '../rules/day.ts'
 import { ANSWERS, blankMe, LIMITS, REASONS, same, SCORES, type DayRecord, type Me, type Thing } from '../rules/record.ts'
 import type { All } from './db.ts'
 
-const VERSION = 1
+/** Version 1 is the same file, with answers of at most 400 characters. Pages of that time refuse version 2 as newer. */
+const VERSION = 2
 /** Far above what a lifetime of days needs. It only stops a wrong file from freezing the page. */
 export const MAX_BYTES = 50 * 1024 * 1024
 
@@ -52,7 +53,8 @@ function readDay(v: unknown, i: number): DayRecord {
   if (!isObject(v) || !isDay(v.day)) damaged(`entry ${i + 1}`)
   const day = v.day
   const check = <T>(ok: boolean, value: unknown): T => (ok ? (value as T) : damaged(day))
-  const text = (x: unknown, most: number) => check<string>(typeof x === 'string' && x.length <= most, x)
+  // The day's own answers have no limit here: one that is too long to print is saved whole, so it has to come back whole.
+  const text = (x: unknown, most = Infinity) => check<string>(typeof x === 'string' && x.length <= most, x)
   const score = (x: unknown) => check<DayRecord['mood']>(x === null || (Number.isInteger(x) && Number(x) >= 1 && Number(x) <= 5), x)
   const thing = (x: unknown): Thing => {
     if (!isObject(x) || typeof x.answer !== 'string' || !Object.hasOwn(ANSWERS, x.answer) || !x.label) damaged(day)
@@ -62,11 +64,11 @@ function readDay(v: unknown, i: number): DayRecord {
   // The order is that of blankDay, so equal days compare as equal.
   return {
     day, mood, energy, focus, stress,
-    well: text(v.well, LIMITS.long),
-    missed: text(v.missed, LIMITS.long),
+    well: text(v.well),
+    missed: text(v.missed),
     why: check(v.why === null || (typeof v.why === 'string' && Object.hasOwn(REASONS, v.why)), v.why),
     things: check<unknown[]>(Array.isArray(v.things) && v.things.length <= 50, v.things).map(thing),
-    tomorrow: text(v.tomorrow, LIMITS.short),
+    tomorrow: text(v.tomorrow),
     printed: check(v.printed === null || isStamp(v.printed), v.printed),
   }
 }

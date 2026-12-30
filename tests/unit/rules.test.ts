@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { bars } from '../../src/rules/barcode.ts'
-import { blankDay, type DayRecord } from '../../src/rules/record.ts'
-import { firstOpen, stepsFor, thingsFor } from '../../src/rules/questions.ts'
+import { blankDay, LIMITS, type DayRecord } from '../../src/rules/record.ts'
+import { firstOpen, stepsFor, thingsFor, tooLong } from '../../src/rules/questions.ts'
 import { lines, receiptOf } from '../../src/rules/receipt.ts'
 import { weekOf } from '../../src/rules/week.ts'
 
@@ -88,4 +88,21 @@ test('a week states what the receipts say, and nothing about the days without on
   expect(w.why).toEqual([{ label: 'Tired', times: 2 }])
   expect(w.things).toEqual([{ label: 'Guitar', yes: 1, partly: 0, no: 1 }, { label: 'Read', yes: 0, partly: 1, no: 0 }])
   expect(Object.keys(w).sort()).toEqual(['count', 'days', 'missed', 'scores', 'things', 'well', 'why'])
+})
+
+test('an answer that is too long is the first one to go back to', () => {
+  const d = { ...blankDay('2026-12-29'), mood: 3 as const, well: 'x'.repeat(LIMITS.long + 1), missed: 'x', tomorrow: 'x' }
+  expect(tooLong(d, 'well')).toBe(true)
+  expect(tooLong({ ...d, well: 'x'.repeat(LIMITS.long) }, 'well')).toBe(false)
+  expect(firstOpen(d, ['Guitar'])).toBe(2)
+  expect(firstOpen({ ...d, well: '', tomorrow: 'x'.repeat(LIMITS.short + 1) }, ['Guitar'])).toBe(5)
+})
+
+test('one evening of writing fits in one answer', () => {
+  // Ten minutes of steady talk, at 150 words a minute and 6 characters a word.
+  expect(LIMITS.long).toBeGreaterThanOrEqual(10 * 150 * 6)
+})
+
+test('stress carries a word, so that 5 is not read as a good score', () => {
+  expect(receiptOf(day({ mood: 5, stress: 5 }), '').scores).toEqual([{ label: 'Mood', value: 5 }, { label: 'Stress', value: 5, word: 'very high' }])
 })

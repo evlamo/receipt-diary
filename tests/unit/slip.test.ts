@@ -28,3 +28,9 @@ test('empty parts leave no heading and no double rule behind', () => {
   expect(kinds(d)).toEqual(['title', 'center', 'center', 'rule', 'center', 'rule', 'total', 'rule', 'center', 'bars'])
   expect(kinds({ ...d, tomorrow: 'Call' })).toEqual(['title', 'center', 'center', 'rule', 'head', 'text', 'rule', 'total', 'rule', 'center', 'bars'])
 })
+
+test('one reason under several missed things says that it is for all of them', () => {
+  const why = (missed: string) => rowsOf(receiptOf({ ...blankDay('2026-12-29'), missed, why: 'tired' }, '')).find((r) => r.kind === 'why')
+  expect(why('Laundry')).toEqual({ kind: 'why', left: 'Why', right: 'Tired' })
+  expect(why('Laundry\nGroceries')).toEqual({ kind: 'why', left: 'Why, for all', right: 'Tired' })
+})
