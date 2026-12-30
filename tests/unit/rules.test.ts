@@ -55,7 +55,7 @@ test('things to ask are trimmed, without blanks or doubles, and an answered one 
   expect(receiptOf(day({ things: [{ label: 'Guitar', answer: 'no' }] }), '').things).toEqual([{ label: 'Guitar', answer: 'Not today' }])
 })
 
-test('a check-in goes on at the first question without an answer', () => {
+test('a check-in goes on after the last question that was answered', () => {
   const none = blankDay('2026-12-29')
   expect(firstOpen(none, [])).toBe(1)
   expect(firstOpen({ ...none, mood: 3 }, [])).toBe(2)

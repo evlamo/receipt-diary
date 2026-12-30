@@ -1,0 +1,202 @@
+import 'fake-indexeddb/auto'
+import { beforeEach, expect, test } from 'vitest'
+import { blankDay, blankMe, type DayRecord, type Me } from '../../src/rules/record.ts'
+import { backupText, planOf, readBackup } from '../../src/store/backup.ts'
+import { change, readAll, remove, restore, wipe } from '../../src/store/db.ts'
+import { Editor } from '../../src/store/editor.ts'
+
+const DAY = '2026-12-29'
+const day = (c: Partial<DayRecord> = {}): DayRecord => ({ ...blankDay(DAY), ...c })
+const put = (d: DayRecord) => new Editor(blankDay(d.day), null).set(d).save()
+const stored = async (d = DAY) => (await readAll()).days[d]
+
+beforeEach(() => wipe())
+
+test('answers are saved as they are given, and only what changed is written', async () => {
+  const e = new Editor(blankDay(DAY), null)
+  e.set({ mood: 4 }); e.set({ well: 'W' }); e.set({ well: 'Walk' })
+  expect(await e.save()).toBe(true)
+  expect(await stored()).toEqual(day({ mood: 4, well: 'Walk' }))
+  expect(e.dirty).toBe(false)
+})
+
+test('looking at a day saves nothing', async () => {
+  expect(await new Editor(blankDay(DAY), null).save()).toBe(true)
+  expect(await stored()).toBeUndefined()
+})
+
+test('what is typed during a save is saved by the next one', async () => {
+  const e = new Editor(blankDay(DAY), null)
+  const first = e.set({ well: 'One' }).save()
+  e.set({ well: 'One two', focus: 2 })
+  await first
+  expect(await stored()).toMatchObject({ well: 'One two', focus: 2 })
+})
+
+test('two tabs answering different questions both count', async () => {
+  await put(day({ mood: 3 }))
+  const [a, b] = [new Editor(blankDay(DAY), (await stored())!), new Editor(blankDay(DAY), (await stored())!)]
+  await a.set({ well: 'From A' }).save()
+  await b.set({ missed: 'From B' }).save()
+  expect(await stored()).toEqual(day({ mood: 3, well: 'From A', missed: 'From B' }))
+  expect(b.draft.well).toBe('From A')
+})
+
+test('two tabs changing the same answer: nothing is replaced until the person picks', async () => {
+  await put(day({ well: 'Walk' }))
+  const [a, b] = [new Editor(blankDay(DAY), (await stored())!), new Editor(blankDay(DAY), (await stored())!)]
+  await a.set({ well: 'Walk and lunch' }).save()
+  expect(await b.set({ well: 'Walk, then rain' }).save()).toBe(false)
+  expect(b.problem).toMatchObject({ kind: 'conflict', theirs: { well: 'Walk and lunch' } })
+  expect((await stored())!.well).toBe('Walk and lunch')
+  // Typing on does not slip past the question.
+  expect(await b.set({ well: 'Walk, then rain, then sun' }).save()).toBe(false)
+  expect((await stored())!.well).toBe('Walk and lunch')
+
+  expect(await b.keepMine()).toBe(true)
+  expect((await stored())!.well).toBe('Walk, then rain, then sun')
+
+  expect(await a.set({ well: 'Third' }).save()).toBe(false)
+  a.takeTheirs()
+  expect(a.draft.well).toBe('Walk, then rain, then sun')
+  expect(a.dirty).toBe(false)
+})
+
+test('picking “mine” only covers what the person was shown', async () => {
+  await put(day({ well: 'Walk' }))
+  const [a, b] = [new Editor(blankDay(DAY), (await stored())!), new Editor(blankDay(DAY), (await stored())!)]
+  await a.set({ well: 'A1' }).save()
+  await b.set({ well: 'B' }).save()
+  await a.set({ well: 'A2' }).save()
+  expect(await b.keepMine()).toBe(false)
+  expect(b.problem).toMatchObject({ theirs: { well: 'A2' } })
+})
+
+test('the same answer given twice is no conflict', async () => {
+  const [a, b] = [new Editor(blankDay(DAY), null), new Editor(blankDay(DAY), null)]
+  await a.set({ mood: 4 }).save()
+  expect(await b.set({ mood: 4 }).save()).toBe(true)
+})
+
+test('two tabs starting the same day do not wipe each other', async () => {
+  const [a, b] = [new Editor(blankDay(DAY), null), new Editor(blankDay(DAY), null)]
+  await a.set({ mood: 4 }).save()
+  expect(await b.set({ mood: 1, stress: 5 }).save()).toBe(false)
+  expect(await stored()).toEqual(day({ mood: 4 }))
+})
+
+test('a receipt printed in two tabs keeps the first time', async () => {
+  const [a, b] = [new Editor(blankDay(DAY), null), new Editor(blankDay(DAY), null)]
+  await a.set({ printed: '2026-12-29T21:41' }).save()
+  expect(await b.set({ printed: '2026-12-29T21:45', mood: 2 }).save()).toBe(true)
+  expect(await stored()).toEqual(day({ mood: 2, printed: '2026-12-29T21:41' }))
+  expect(b.draft.printed).toBe('2026-12-29T21:41')
+})
+
+test('a day deleted in another tab does not come back unasked', async () => {
+  await put(day({ well: 'Walk', mood: 3 }))
+  const e = new Editor(blankDay(DAY), (await stored())!)
+  expect(await remove((await stored())!)).toBe(true)
+  expect(await e.set({ missed: 'Dentist' }).save()).toBe(false)
+  expect(e.problem).toEqual({ kind: 'conflict', theirs: null })
+  expect(await stored()).toBeUndefined()
+  expect(await e.keepMine()).toBe(true)
+  expect(await stored()).toEqual(day({ well: 'Walk', mood: 3, missed: 'Dentist' }))
+})
+
+test('news from another tab is shown, and never over words that are not saved yet', async () => {
+  await put(day({ well: 'Walk' }))
+  const e = new Editor(blankDay(DAY), (await stored())!)
+  e.sync(day({ well: 'Walk and lunch' }))
+  expect(e.draft.well).toBe('Walk and lunch')
+  e.set({ missed: 'Dentist' })
+  e.sync(day({ well: 'Other', missed: 'Bank' }))
+  expect(e.draft).toMatchObject({ well: 'Walk and lunch', missed: 'Dentist' })
+})
+
+test('a day is only deleted as the person last saw it', async () => {
+  await put(day({ well: 'Walk' }))
+  const seen = (await stored())!
+  await new Editor(blankDay(DAY), seen).set({ well: 'Walk and lunch' }).save()
+  expect(await remove(seen)).toBe(false)
+  expect((await stored())!.well).toBe('Walk and lunch')
+  expect(await remove((await stored())!)).toBe(true)
+  expect(await stored()).toBeUndefined()
+})
+
+test('when a save fails the words stay, and trying again saves them', async () => {
+  let broken = true
+  const e = new Editor(blankDay(DAY), null, (...a) => (broken ? Promise.reject(new DOMException('', 'QuotaExceededError')) : change(...a)))
+  expect(await e.set({ well: 'Walk' }).save()).toBe(false)
+  expect(e.problem).toEqual({ kind: 'failed' })
+  expect(e.draft.well).toBe('Walk')
+  broken = false
+  expect(await e.save()).toBe(true)
+  expect(e.problem).toBeNull()
+  expect((await stored())!.well).toBe('Walk')
+})
+
+// Backup
+
+const me = (c: Partial<Me> = {}): Me => ({ ...blankMe(), ...c })
+const file = (days: DayRecord[], m: Me | null = null) => readBackup(backupText({ me: m, days: Object.fromEntries(days.map((d) => [d.day, d])) }, '2026-12-30T10:00'))
+const full = day({ mood: 4, energy: 2, focus: 3, stress: 5, well: 'Walk ☂️\n“Slides”', missed: 'Dentist', why: 'put-off', things: [{ label: 'Guitar', answer: 'partly' }], tomorrow: 'Call', printed: '2026-12-30T00:20' })
+
+test('a backup brings back every answer, letter for letter', async () => {
+  await put(full); await put({ ...blankDay('2026-12-30'), well: 'Not finished' })
+  await new Editor(blankMe(), null).set({ name: 'Sam', things: ['Guitar', '', ''] }).save()
+  const before = await readAll()
+  const text = backupText(before, '2026-12-30T10:00')
+  await wipe()
+  expect(await readAll()).toEqual({ me: null, days: {} })
+  const f = readBackup(text)
+  expect(await restore(f, false, planOf(f, await readAll()))).toMatchObject({ ok: true })
+  expect(await readAll()).toEqual(before)
+})
+
+test('restore adds what is missing, keeps what differs unless told otherwise, and never deletes', async () => {
+  const mine = day({ well: 'Mine' })
+  const extra = { ...blankDay('2026-12-01'), well: 'Only here' }
+  await put(mine); await put(extra)
+  const f = file([day({ well: 'Theirs' }), { ...blankDay('2026-12-28'), well: 'Only there' }])
+  const plan = planOf(f, await readAll())
+  expect(plan.add).toEqual(['2026-12-28'])
+  expect(plan.differ.map((d) => d.day)).toEqual([DAY])
+
+  await restore(f, false, plan)
+  expect((await readAll()).days).toMatchObject({ [DAY]: { well: 'Mine' }, '2026-12-01': { well: 'Only here' }, '2026-12-28': { well: 'Only there' } })
+  await restore(f, true, planOf(f, await readAll()))
+  expect((await readAll()).days).toMatchObject({ [DAY]: { well: 'Theirs' }, '2026-12-01': { well: 'Only here' } })
+})
+
+test('if a day changed after the question was asked, nothing is replaced and the question comes again', async () => {
+  await put(day({ well: 'Mine' }))
+  const f = file([day({ well: 'Theirs' })])
+  const plan = planOf(f, await readAll())
+  await new Editor(blankDay(DAY), (await stored())!).set({ well: 'Mine, and more' }).save()
+  const r = await restore(f, true, plan)
+  expect(r.ok).toBe(false)
+  expect((await stored())!.well).toBe('Mine, and more')
+  expect(r.plan.differ[0]!.well).toBe('Mine, and more')
+})
+
+test('the first answers count as different only when something was written', () => {
+  const f = file([], me({ name: 'Sam' }))
+  expect(planOf(f, { me: null, days: {} }).me).toBe('add')
+  expect(planOf(f, { me: me(), days: {} }).me).toBe('add')
+  expect(planOf(f, { me: me({ name: 'Sam' }), days: {} }).me).toBe('same')
+  expect(planOf(f, { me: me({ name: 'Alex' }), days: {} }).me).toBe('differ')
+})
+
+test('damaged, foreign and newer files are refused whole', () => {
+  const ok = JSON.parse(backupText({ me: me({ name: 'Sam' }), days: { [DAY]: full } }, '2026-12-30T10:00'))
+  const broken = (f: (o: any) => void) => { const o = structuredClone(ok); f(o); return () => readBackup(JSON.stringify(o)) }
+  expect(() => readBackup(JSON.stringify(ok))).not.toThrow()
+  for (const text of ['', 'hello', '[]', 'null', '{"app":"other"}', JSON.stringify(ok).slice(0, -20)]) expect(() => readBackup(text), text).toThrow(/isn’t a Receipts backup/)
+  expect(broken((o) => { o.version = 2 })).toThrow(/newer version/)
+  for (const f of [
+    (o: any) => { o.days[0].day = '2026-02-30' }, (o: any) => { o.days[0].mood = 6 }, (o: any) => { o.days[0].mood = '4' }, (o: any) => { o.days[0].well = 'x'.repeat(401) },
+    (o: any) => { o.days[0].why = 'toString' }, (o: any) => { o.days[0].things = [{ label: 'Guitar', answer: 'maybe' }] }, (o: any) => { o.days[0].things = [{ label: '', answer: 'yes' }] },
+    (o: any) => { o.days[0].printed = 'yesterday' }, (o: any) => { delete o.days[0].missed }, (o: any) => { o.days.push(o.days[0]) }, (o: any) => { o.days = {} }, (o: any) => { o.me.things = ['a'] }, (o: any) => { o.me.name = 5 },
+  ]) expect(broken(f), String(f)).toThrow(/damaged/)
+})

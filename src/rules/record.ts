@@ -15,8 +15,6 @@ export interface Thing { label: string; answer: Answer }
 
 export interface DayRecord {
   day: Day
-  /** Goes up with every save. */
-  rev: number
   mood: Score | null
   energy: Score | null
   focus: Score | null
@@ -31,11 +29,11 @@ export interface DayRecord {
 }
 
 /** The first two answers. */
-export interface Me { key: 'me'; rev: number; name: string; things: string[] }
+export interface Me { key: 'me'; name: string; things: string[] }
 
 export const LIMITS = { long: 400, short: 140, thing: 40, name: 30, things: 3 } as const
 
-export const blankDay = (day: Day): DayRecord => ({ day, rev: 0, mood: null, energy: null, focus: null, stress: null, well: '', missed: '', why: null, things: [], tomorrow: '', printed: null })
-export const blankMe = (): Me => ({ key: 'me', rev: 0, name: '', things: ['', '', ''] })
+export const blankDay = (day: Day): DayRecord => ({ day, mood: null, energy: null, focus: null, stress: null, well: '', missed: '', why: null, things: [], tomorrow: '', printed: null })
+export const blankMe = (): Me => ({ key: 'me', name: '', things: ['', '', ''] })
 
 export const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b)
