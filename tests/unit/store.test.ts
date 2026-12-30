@@ -25,6 +25,11 @@ test('looking at a day saves nothing', async () => {
   expect(await stored()).toBeUndefined()
 })
 
+test('skipping both first questions is saved too, so they are asked once', async () => {
+  expect(await new Editor(blankMe(), null).keep().save()).toBe(true)
+  expect((await readAll()).me).toEqual(blankMe())
+})
+
 test('what is typed during a save is saved by the next one', async () => {
   const e = new Editor(blankDay(DAY), null)
   const first = e.set({ well: 'One' }).save()

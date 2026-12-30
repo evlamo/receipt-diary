@@ -4,29 +4,57 @@ import { useSyncExternalStore } from 'react'
 const heard = new Set<() => void>()
 const tell = () => { for (const f of heard) f() }
 const here = (): string => location.hash.slice(1) || '/'
+const flow = (path: string) => path.split('/')[1]
 
-/** Set by a screen with unsaved changes. It returns true when leaving is fine, or asks the person and returns false. */
+/** Each history entry knows its place, and the place from which its flow (such as a check-in) was opened. */
+interface Spot { n: number; base: number }
+const spot = (): Spot => (history.state as Spot | null) ?? { n: 0, base: 0 }
+
+/** Set by a screen with unsaved changes. It returns true when leaving is fine, or deals with it and returns false. */
 let guard: ((to: string) => boolean) | null = null
 export const setGuard = (g: typeof guard): void => { guard = g }
 
 let shown = here()
+let after: (() => void) | null = null
 addEventListener('popstate', () => {
   const to = here()
   if (to !== shown && guard && !guard(to)) {
     // The browser has already moved, so the address is put back while the person decides.
-    history.pushState(null, '', `#${shown}`)
+    const { n, base } = spot()
+    history.pushState({ n: n + 1, base }, '', `#${shown}`)
     return
   }
   shown = to
-  tell()
+  if (after) { const f = after; after = null; f() } else tell()
 })
 
 export const usePath = (): string => useSyncExternalStore((f) => { heard.add(f); return () => { heard.delete(f) } }, () => shown)
 
 export function go(to: string, how: { replace?: boolean; force?: boolean } = {}): void {
   if (!how.force && to !== shown && guard && !guard(to)) return
-  if (to !== here()) history[how.replace ? 'replaceState' : 'pushState'](null, '', `#${to}`)
+  if (to !== here()) {
+    const { n, base } = spot()
+    if (how.replace) history.replaceState({ n, base }, '', `#${to}`)
+    else history.pushState({ n: n + 1, base: flow(to) === flow(shown) ? base : n }, '', `#${to}`)
+  }
   shown = to
   tell()
   scrollTo(0, 0)
+}
+
+/** Leaves a flow of several screens for good: the back button then skips all of them. */
+export function finish(to: string): void {
+  guard = null
+  const { n, base } = spot()
+  const from = flow(shown)
+  if (n <= base) { go(to, { replace: true }); return }
+  after = () => { go(to, { replace: flow(shown) === from || to === shown }) }
+  history.go(base - n)
+}
+
+/** One screen back inside a flow. `to` is used when the flow was opened here, and there is nothing of it to go back to. */
+export function back(to: string): void {
+  const { n, base } = spot()
+  if (n > base + 1) history.back()
+  else go(to, { replace: true })
 }

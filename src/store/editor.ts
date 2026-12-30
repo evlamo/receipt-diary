@@ -11,6 +11,7 @@ export class Editor<T extends Saved> {
   draft: T
   problem: Problem<T> | null = null
   private base: T | null
+  private kept = false
   private running: Promise<boolean> | null = null
   private readonly write: (next: T, seen: T | null) => Promise<Outcome<T>>
   private readonly blank: T
@@ -25,13 +26,16 @@ export class Editor<T extends Saved> {
   }
 
   /** Whether something on the screen is not saved. */
-  get dirty(): boolean { return !same(this.draft, this.base ?? this.blank) }
+  get dirty(): boolean { return (this.kept && !this.base) || !same(this.draft, this.base ?? this.blank) }
 
   set(part: Partial<T>): this {
     this.draft = { ...this.draft, ...part }
     this.onChange()
     return this
   }
+
+  /** Makes the next save write the record even when every answer is empty. */
+  keep(): this { this.kept = true; return this }
 
   /** Saves until nothing is left to save. False when it could not, and then `problem` says why. */
   save(): Promise<boolean> {

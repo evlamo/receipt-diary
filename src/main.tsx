@@ -1,0 +1,93 @@
+import { Component, StrictMode, useEffect, useRef, type ReactNode } from 'react'
+import { createRoot } from 'react-dom/client'
+import { isDay } from './rules/day.ts'
+import { allowed, CheckIn } from './screens/checkin.tsx'
+import { Correct, OneDay, Today } from './screens/day.tsx'
+import { Receipts, Week } from './screens/past.tsx'
+import { Settings } from './screens/settings.tsx'
+import { First, Welcome } from './screens/welcome.tsx'
+import { Button, Link } from './ui/bits.tsx'
+import { offline } from './ui/offline.ts'
+import { go, usePath } from './ui/router.ts'
+import { refresh, start, useApp } from './ui/state.ts'
+import './ui/app.css'
+
+const PAGES = [['/', 'Today'], ['/receipts', 'Receipts'], ['/week', 'Week'], ['/settings', 'Settings']] as const
+
+/** Sends an address that no longer fits to the one that does. */
+function Go({ to }: { to: string }) {
+  useEffect(() => { go(to, { replace: true, force: true }) }, [to])
+  return null
+}
+
+function screen(path: string, app: ReturnType<typeof useApp>): ReactNode {
+  const { me, days } = app.all!
+  const [, name, a, b] = path.split('/')
+  if (name === 'first') return <First key="first" step={a === '2' ? 2 : 1} />
+  if (name === 'settings') return <Settings />
+  if (!me && !Object.keys(days).length) return <Welcome />
+  if (!name) return <Today />
+  if (name === 'receipts') return <Receipts />
+  if (name === 'week') return <Week start={a} />
+  if (isDay(a)) {
+    const d = days[a]
+    if (name === 'check-in') return <Opened key={a} day={a} step={Number(b) || 1} />
+    if (name === 'receipt' && d) return <OneDay record={d} />
+    if (name === 'correct') return <Corrected key={a} day={a} />
+  }
+  return <Go to="/" />
+}
+
+/** Decided once, when the screen opens. After that a check-in keeps its day while the clock moves on, or while another tab prints or deletes it. */
+function Opened({ day, step }: { day: string; step: number }) {
+  const { all, now } = useApp()
+  const first = useRef(all!.days[day]?.printed ? `/receipt/${day}` : allowed(day, day in all!.days, now) ? null : '/')
+  return first.current === null ? <CheckIn day={day} step={step} /> : <Go to={first.current} />
+}
+function Corrected({ day }: { day: string }) {
+  const { all } = useApp()
+  const ok = useRef(Boolean(all!.days[day]?.printed))
+  return ok.current ? <Correct day={day} /> : <Go to="/" />
+}
+
+function App() {
+  const path = usePath()
+  const app = useApp()
+  const moved = useRef(false)
+  useEffect(() => {
+    if (!moved.current) { moved.current = true; return }
+    // Screen readers and keyboards start at the top of the new screen.
+    const main = document.getElementById('main')
+    if (main && !main.contains(document.activeElement)) { main.tabIndex = -1; main.focus({ preventScroll: true }) }
+  }, [path])
+
+  const fresh = !app.all || (!app.all.me && !Object.keys(app.all.days).length)
+  const bare = /^\/(first|check-in|correct)/.test(path) || (fresh && path !== '/settings')
+  const page = `/${path.split('/')[1]}`
+  return (
+    <>
+      {!bare && (
+        <header className="top">
+          <nav aria-label="Pages">{PAGES.map(([to, name]) => <Link key={to} to={to} aria-current={page === to ? 'page' : undefined}>{name}</Link>)}</nav>
+        </header>
+      )}
+      {app.blocked && <div className="alarm" role="alert"><p><b>This browser won’t let Receipts save.</b> A private window is a common reason. Nothing you write here will be kept.</p><Button onClick={() => void refresh()}>Try again</Button></div>}
+      {app.update && !bare && <div className="alarm calm" role="status"><p>A new version is ready.</p><Button onClick={app.update}>Reload</Button></div>}
+      {app.all && screen(path, app)}
+      <div className="toast" role="status">{app.note && <p>{app.note}</p>}</div>
+    </>
+  )
+}
+
+class Safe extends Component<{ children: ReactNode }, { broke: boolean }> {
+  override state = { broke: false }
+  static getDerivedStateFromError() { return { broke: true } }
+  override render() {
+    if (!this.state.broke) return this.props.children
+    return <main id="main"><h1>This screen stopped working</h1><p>What you saved is still in this browser.</p><div className="acts"><Button look="main" onClick={() => { location.hash = '/'; location.reload() }}>Reload</Button></div></main>
+  }
+}
+
+start()
+void offline().catch(() => undefined)
+createRoot(document.getElementById('root')!).render(<StrictMode><Safe><App /></Safe></StrictMode>)

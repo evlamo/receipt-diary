@@ -1,0 +1,116 @@
+import { useEffect, useState } from 'react'
+import { calendarDay, choices, longDay, shift, weekday } from '../rules/day.ts'
+import { ASK, firstOpen, thingsFor } from '../rules/questions.ts'
+import { receiptOf } from '../rules/receipt.ts'
+import { blankDay, LIMITS, type DayRecord } from '../rules/record.ts'
+import { picture } from '../slip/picture.ts'
+import { Slip } from '../slip/slip.tsx'
+import { remove } from '../store/db.ts'
+import { Button, Dialog, Line, Link, Text } from '../ui/bits.tsx'
+import { useEditor } from '../ui/edit.tsx'
+import { hand } from '../ui/files.ts'
+import { go } from '../ui/router.ts'
+import { get, saved, say, useApp } from '../ui/state.ts'
+import { Numbers, Reasons, Things } from './answers.tsx'
+
+/** The day whose receipt was printed a moment ago, so it is fed out of the printer once. */
+export const fresh: { day: string | null } = { day: null }
+
+const resume = (d: DayRecord) => `/check-in/${d.day}/${firstOpen(d, thingsFor(get().all?.me?.things ?? [], d.things))}`
+
+/** One saved day, finished or not, with everything that can be done to it. */
+function DayView({ record }: { record: DayRecord }) {
+  const { all, now } = useApp()
+  const [asking, setAsking] = useState<DayRecord | null>(null)
+  const [isFresh] = useState(() => fresh.day === record.day)
+  useEffect(() => { fresh.day = null }, [])
+  const name = longDay(record.day, calendarDay(now))
+  const receipt = receiptOf(record, all!.me?.name ?? '')
+  const what = record.printed ? 'receipt' : 'check-in'
+
+  const savePicture = async () => {
+    try { if (await hand(await picture(receipt), `receipt-${record.day}.png`, true)) say('Picture saved') } catch { say('This browser could not make the picture. A screenshot works too.') }
+  }
+  const destroy = async (seen: DayRecord) => {
+    setAsking(null)
+    try {
+      const gone = await remove(seen)
+      await saved()
+      if (!gone) { say('Not deleted. It was changed in another tab, so look at it again first.'); return }
+      say(`Deleted the ${what} for ${name}`)
+      go('/', { replace: true })
+    } catch { say('This browser could not delete it. Nothing was changed.') }
+  }
+
+  return (
+    <>
+      {record.printed ? <Slip receipt={receipt} fresh={isFresh} /> : <p>Not finished yet.</p>}
+      <div className="acts mid">
+        {record.printed ? <Button look="main" onClick={() => void savePicture()}>Save picture</Button> : <Button look="main" onClick={() => go(resume(record))}>Continue</Button>}
+        {record.printed && <Button onClick={() => go(`/correct/${record.day}`)}>Correct</Button>}
+        <Button look="quiet" onClick={() => setAsking(record)}>Delete</Button>
+      </div>
+      {asking && (
+        <Dialog title={`Delete the ${what} for ${name}?`} onClose={() => setAsking(null)}>
+          <p>This can’t be undone.</p>
+          <div className="acts"><Button look="main" onClick={() => setAsking(null)}>Keep it</Button><Button look="danger" onClick={() => void destroy(asking)}>Delete</Button></div>
+        </Dialog>
+      )}
+    </>
+  )
+}
+
+export function Today() {
+  const { all, now } = useApp()
+  const { day, other, late } = choices(now)
+  const record = all!.days[day]
+  const note = all!.days[shift(day, -1)]?.tomorrow.trim()
+  const second = all!.days[other]
+  // Once today has its receipt, the day before is not brought up again.
+  const offer = !second?.printed && (late || !record?.printed)
+  return (
+    <main id="main" className="today">
+      <h1>{longDay(day, calendarDay(now))}</h1>
+      {!record?.printed && note && <p className="note"><span>From the night before</span><q dir="auto">{note}</q></p>}
+      {record ? <DayView key={day} record={record} /> : <div className="acts"><Button look="main" onClick={() => go(`/check-in/${day}/1`)}>Check in</Button></div>}
+      {offer && <p className="other"><Link to={second ? resume(second) : `/check-in/${other}/1`}>{second ? 'Continue' : 'Check in for'} {late ? weekday(other) : 'yesterday'}</Link></p>}
+    </main>
+  )
+}
+
+export function OneDay({ record }: { record: DayRecord }) {
+  const { now } = useApp()
+  return (
+    <main id="main" className="today">
+      <h1>{longDay(record.day, calendarDay(now))}</h1>
+      <DayView key={record.day} record={record} />
+    </main>
+  )
+}
+
+export function Correct({ day }: { day: string }) {
+  const { all, now } = useApp()
+  const { editor, draft, set, save, dialogs } = useEditor<DayRecord>(blankDay(day), all!.days[day] ?? null, false)
+  const things = thingsFor(all!.me?.things ?? [], draft.things)
+  const done = async () => {
+    const changed = editor.dirty
+    if (!(await save())) return
+    if (changed) say('Changes saved')
+    if (history.state?.n > 0) history.back()
+    else go(`/receipt/${day}`, { replace: true })
+  }
+  return (
+    <main id="main">
+      <form className="ask all" onSubmit={(e) => { e.preventDefault(); void done() }}>
+        <h1>Correct {longDay(day, calendarDay(now))}</h1>
+        <section><h2>{ASK.numbers}</h2><Numbers draft={draft} set={set} /></section>
+        <Text label={ASK.well} value={draft.well} max={LIMITS.long} onText={(well) => set({ well })} />
+        <section><Text label={ASK.missed} value={draft.missed} max={LIMITS.long} onText={(missed) => set({ missed })} /><Reasons draft={draft} set={set} /></section>
+        {things.length > 0 && <section><h2>{ASK.things}</h2><Things names={things} draft={draft} set={set} /></section>}
+        <Line label={ASK.tomorrow} value={draft.tomorrow} max={LIMITS.short} onText={(tomorrow) => set({ tomorrow })} />
+        <div className="acts"><Button look="main" type="submit">Save changes</Button><Button look="quiet" onClick={() => go(`/receipt/${day}`)}>Cancel</Button></div>
+      </form>
+      {dialogs}
+    </main>
+  )
+}

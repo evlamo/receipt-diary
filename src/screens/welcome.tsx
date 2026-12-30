@@ -1,0 +1,64 @@
+import { blankDay, blankMe, LIMITS } from '../rules/record.ts'
+import { receiptOf } from '../rules/receipt.ts'
+import { Slip } from '../slip/slip.tsx'
+import { Button, Line, Link, typing } from '../ui/bits.tsx'
+import { useEditor } from '../ui/edit.tsx'
+import { back, finish, go } from '../ui/router.ts'
+import { useApp } from '../ui/state.ts'
+
+const EXAMPLE = receiptOf({
+  ...blankDay('2026-12-29'), mood: 4, energy: 2, focus: 3, stress: 2,
+  well: 'Long walk before work\nSoup came out right', missed: 'Dentist call', why: 'forgot', tomorrow: 'Call at nine', printed: '2026-12-29T21:41',
+}, '')
+
+export function Welcome() {
+  return (
+    <main id="main" className="welcome">
+      <div>
+        <h1>Print a receipt for your day</h1>
+        <p>A few short questions each evening, then your day as a till slip.</p>
+        <div className="acts"><Button look="main" onClick={() => go('/first/1')}>Start</Button></div>
+        <ul className="plain">
+          <li>Everything stays in this browser. Anyone who uses this browser can read it.</li>
+          <li>This is a diary, not medical or mental health help.</li>
+        </ul>
+        <p><Link to="/settings">Restore a backup</Link></p>
+      </div>
+      <figure><Slip receipt={EXAMPLE} /><figcaption>An example</figcaption></figure>
+    </main>
+  )
+}
+
+/** The two first questions. Leaving them empty is an answer too, so this is seen once. */
+export function First({ step }: { step: 1 | 2 }) {
+  const { all } = useApp()
+  const { editor, draft, set, save, dialogs } = useEditor(blankMe(), all!.me, true)
+  const filled = step === 1 ? draft.name.trim() !== '' : draft.things.some((t) => t.trim())
+  const next = async () => {
+    if (step === 2) editor.keep()
+    if (!(await save())) return
+    if (step === 1) go('/first/2')
+    else finish('/')
+  }
+  return (
+    <main id="main">
+      <form className="ask" onSubmit={(e) => { e.preventDefault(); void next() }}>
+        <p className="where">{step} of 2</p>
+        {step === 1 ? (
+          <>
+            <h1>What name goes on the receipt?</h1>
+            <Line key="name" label="Name" hidden value={draft.name} max={LIMITS.name} focus={typing()} onText={(name) => set({ name })} />
+          </>
+        ) : (
+          <>
+            <h1>What should it ask you about each night?</h1>
+            <p className="hint">Up to three things, such as “Guitar” or “A walk”.</p>
+            {draft.things.map((t, i) => <Line key={i} label={`Thing ${i + 1}`} hidden value={t} max={LIMITS.thing} focus={i === 0 && typing()} onText={(v) => set({ things: draft.things.with(i, v) })} />)}
+          </>
+        )}
+        <div className="acts"><Button look="main" type="submit">{filled ? 'Next' : 'Skip'}</Button>{step === 2 && <Button look="quiet" onClick={() => back('/first/1')}>Back</Button>}</div>
+      </form>
+      {dialogs}
+    </main>
+  )
+}
