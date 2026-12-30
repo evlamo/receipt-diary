@@ -11,7 +11,7 @@ They belong to one browser, one profile and one address. Check these first:
 - Was the browser's data cleared, by you or by a cleaning tool?
 - Was it a long time since you last opened the page? Some browsers, Safari among them, clear a page's data after a while without a visit.
 
-If you have a backup, press **Restore a backup** in **Settings**. Without one, they can't be brought back. No copy exists anywhere else.
+If you have a backup, press **Restore a backup** on the first screen or in **Settings**. Without one, they can't be brought back. No copy exists anywhere else.
 
 ## It says "Not saved"
 
@@ -24,6 +24,10 @@ The browser refused to write. Usually the disk is full.
 ## It says this browser won't let Receipts save
 
 Often this is a private window, or a setting that blocks site data. Open the page in a normal window, or allow site data for its address.
+
+## It says there are characters too many
+
+Nothing was cut. All of your text is still in the box. Move the last part to another question or another app, or shorten it, until the line goes away.
 
 ## My backup won't restore
 
@@ -38,6 +42,8 @@ Nothing is changed when a file is refused.
 ## The day is wrong
 
 The page uses your device's clock and time zone, and until 4:00 it still means the evening before. Check the clock. A receipt can't be moved to another day.
+
+If it asks **Which day is this check-in for?**, you came back to a check-in that you left open on an earlier day. Nothing is moved or deleted, whichever day you pick.
 
 ## Save picture does nothing
 

@@ -12,7 +12,7 @@ It is for people who want to end the day by looking at it for a minute, and don'
 
 1. **Asks two things once.** A name for the receipt, and up to three things of your own to ask about each night, such as "Guitar". You can skip both.
 2. **Checks in with you in the evening.** Four or five short screens. Every question can be skipped, and every answer is saved as you give it.
-3. **Prints the day.** The receipt repeats what you wrote, in your words. You can save it as a picture.
+3. **Gives you the receipt.** It repeats what you wrote, in your words. You can save it as a picture.
 4. **Keeps past receipts.** Open, edit or delete any of them.
 5. **Shows the week.** What the receipts say, side by side. No averages, trends or guesses about causes.
 6. **Backs up, restores and deletes everything.**
@@ -36,13 +36,14 @@ Open the address it prints and press **Start**. The [walk-through](docs/walkthro
 
 Open it when the day is done. A check-in should take under two minutes, though nobody has been timed. If you stop halfway, it goes on where you were.
 
-After midnight it is still last night until 4:00, so a late check-in lands on the right day. The screen names the day and lets you pick the new one instead. The next evening it shows you the one thing you wrote for that day.
+After midnight it is still last night until 4:00, so a late check-in lands on the right day. The screen names the day and lets you pick the new one instead. If you leave a check-in open and come back on a later day, it asks which day you mean before you add anything. The next evening it shows you the one thing you wrote for that day.
 
 ## Privacy
 
 - There is no server, account, tracking or AI. The built page tells the browser to refuse every address but its own.
 - Your days are kept in this browser, on this device, and **anyone who uses this browser can read them**. There is no lock.
 - **A backup is a readable file.** So is a saved picture. Keep them where you would keep a diary.
+- **Delete everything** empties the page and its database. The browser may still leave traces of the old text in its own files on disk for a while, which somebody with the right tools could read. The page can't reach those files.
 - You can check this: load the page once, turn off the internet, and use it. It works the same.
 
 ## Limits
@@ -51,6 +52,8 @@ After midnight it is still last night until 4:00, so a late check-in lands on th
 - Some browsers, Safari among them, clear what a page has saved if you don't visit it for a while.
 - It can't remind you. A page without a server has no reliable way to.
 - A new check-in can be for today or yesterday, not further back.
+- One answer can hold 10,000 characters, about ten minutes of talking. A longer one stays on the screen, and the page asks you to shorten it before you get the receipt.
+- When you restore a backup, it names the days that differ but not what differs, and a replaced day can't be brought back.
 - English only, with dates written the American way.
 
 ## What is not tested

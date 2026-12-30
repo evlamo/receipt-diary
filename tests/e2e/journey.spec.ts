@@ -4,7 +4,7 @@ import { day, EVENING, expect, heading, open, press, slip, sound, stored, test }
 test('from the first visit to a printed receipt and its picture', async ({ page }) => {
   await page.clock.setFixedTime(new Date(EVENING))
   await page.goto('./')
-  await heading(page, 'Print a receipt for your day')
+  await heading(page, 'A receipt for your day')
   await expect(page.getByText('This is a diary, not medical or mental health help.')).toBeVisible()
   await expect(page.getByText('Anyone who uses this browser can read it.')).toBeVisible()
   await press(page, 'Start')
@@ -29,7 +29,7 @@ test('from the first visit to a printed receipt and its picture', async ({ page 
   await page.getByRole('group', { name: 'Guitar' }).getByRole('radio', { name: 'Partly' }).click()
   await press(page, 'Next')
   await page.getByLabel('One thing for tomorrow').fill('Call at nine')
-  await press(page, 'Print receipt')
+  await press(page, 'Get receipt')
 
   await expect(slip(page)).toContainText('Tuesday, December 29, 2026')
   expect((await slip(page).locator('p').allInnerTexts()).map((t) => t.replace(/\s+/g, ' ').toLowerCase())).toEqual([
@@ -59,7 +59,7 @@ test('everything can be skipped, and the receipt still says thank you', async ({
   await press(page, 'Check in')
   for (const h of ['How was the day?', 'What went well?', 'What got missed?']) { await heading(page, h); await press(page, 'Skip') }
   await heading(page, 'One thing for tomorrow')
-  await press(page, 'Print receipt')
+  await press(page, 'Get receipt')
   await expect(slip(page)).toContainText('Nothing written down')
   await expect(slip(page)).toContainText('Thank you for showing up')
   await page.reload()
@@ -173,7 +173,7 @@ for (const scheme of ['light', 'dark'] as const) {
     test.setTimeout(120_000)
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' })
     await page.goto('./')
-    await heading(page, /Print a receipt/)
+    await heading(page, /A receipt for/)
     await sound(page, 'welcome')
     const long = 'Supercalifragilisticexpialidocious'.repeat(4)
     await open(page, [day('2026-12-28', { mood: 1, energy: 2, focus: 3, stress: 5, well: `${long}\nWalk`, missed: long, why: 'too-much', tomorrow: long, things: [{ label: 'W'.repeat(40), answer: 'no' }] }), day('2026-12-27', { printed: null, mood: 2 })], { things: ['W'.repeat(40), 'Guitar'], name: 'W'.repeat(30) })

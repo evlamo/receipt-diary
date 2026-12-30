@@ -19,7 +19,7 @@ test('just after midnight it is still the evening before, unless the person says
   for (let i = 0; i < 3; i++) { await press(page, 'Skip'); await expect(page.getByText(`${i + 2} of 4`)).toBeVisible() }
   // Printing after 4:00 still belongs to the day the check-in was opened for.
   await at(page, '2026-12-30T04:10:00-05:00')
-  await press(page, 'Print receipt')
+  await press(page, 'Get receipt')
   await expect(slip(page)).toContainText('Tuesday, December 29')
   await expect(slip(page)).toContainText('Dec 30, 4:10 AM')
   expect(Object.keys(await stored(page))).toEqual(['2026-12-29'])
@@ -134,22 +134,23 @@ test('backup, delete everything, restore', async ({ page }) => {
   await press(page, 'Delete everything')
   await expect(page.getByRole('dialog')).toContainText('2 days and your settings will be gone')
   await page.getByRole('dialog').getByRole('button', { name: 'Delete everything' }).click()
-  await heading(page, 'Print a receipt for your day')
+  await heading(page, 'A receipt for your day')
   expect(await stored(page)).toEqual({})
 
-  await page.getByRole('link', { name: 'Restore a backup' }).click()
+  await expect(page.getByRole('button', { name: 'Restore a backup' })).toBeVisible()
   await choose(page, text)
   await expect(page.getByRole('dialog')).toContainText('2 days will be added.')
   await page.getByRole('dialog').getByRole('button', { name: 'Restore' }).click()
   await expect(page.getByText('Restored 2 days')).toBeVisible()
   expect(await stored(page)).toEqual(before)
+  await page.goto('./#/settings')
   await expect(page.getByLabel('Name on the receipt')).toHaveValue('Sam')
 })
 
 test('a backup made right after typing has the last words in it', async ({ page }) => {
   await open(page, [day('2026-12-29')], { path: '/settings' })
   await page.getByLabel('Name on the receipt').fill('Sam')
-  expect(JSON.parse(await backup(page))).toMatchObject({ app: 'receipts', version: 1, me: { name: 'Sam' }, days: [{ day: '2026-12-29' }] })
+  expect(JSON.parse(await backup(page))).toMatchObject({ app: 'receipts', version: 2, me: { name: 'Sam' }, days: [{ day: '2026-12-29' }] })
 })
 
 test('a restore says which days differ, and replaces them only when told to', async ({ page }) => {
@@ -169,7 +170,7 @@ test('a restore says which days differ, and replaces them only when told to', as
 test('a wrong or cut file is refused with a sentence, and changes nothing', async ({ page }) => {
   await open(page, [day('2026-12-29', { well: 'Here' })], { path: '/settings' })
   const text = await backup(page)
-  for (const [bad, says] of [['', /isn’t a Receipts backup/], [text.slice(0, -30), /isn’t a Receipts backup/], [text.replace('"version": 1', '"version": 9'), /newer version/], [text.replace('"mood": null', '"mood": 9'), /damaged: 2026-12-29/]] as const) {
+  for (const [bad, says] of [['', /isn’t a Receipts backup/], [text.slice(0, -30), /isn’t a Receipts backup/], [text.replace('"version": 2', '"version": 9'), /newer version/], [text.replace('"mood": null', '"mood": 9'), /damaged: 2026-12-29/]] as const) {
     await choose(page, bad)
     await expect(page.getByRole('alert')).toContainText(says)
     await expect(page.getByRole('dialog')).toHaveCount(0)
@@ -185,7 +186,7 @@ test('it opens and works with the internet off', async ({ page, context }) => {
   await page.reload()
   await press(page, 'Check in')
   for (let i = 0; i < 3; i++) { await press(page, 'Skip'); await expect(page.getByText(`${i + 2} of 4`)).toBeVisible() }
-  await press(page, 'Print receipt')
+  await press(page, 'Get receipt')
   await expect(slip(page)).toBeVisible()
   expect(await page.evaluate(async () => { await document.fonts.ready; return document.fonts.check('17px "Share Tech Mono"') })).toBe(true)
   await page.goto('./#/receipts')

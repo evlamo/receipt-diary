@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { calendarDay, longDay, stamp } from '../rules/day.ts'
-import { blankMe, LIMITS } from '../rules/record.ts'
+import { blankMe, LIMITS, longMe } from '../rules/record.ts'
 import { BadBackup, backupText, MAX_BYTES, planOf, readBackup, type Backup, type Plan } from '../store/backup.ts'
 import { readAll, restore, wipe } from '../store/db.ts'
 import { Button, Dialog, Line } from '../ui/bits.tsx'
@@ -34,7 +34,7 @@ export function Settings() {
       {some && <First />}
       <section>
         <h2>Backup</h2>
-        <p>One file with everything in it. Anyone who opens the file can read it.</p>
+        <p>Your receipts are only in this browser. Clearing this browser’s data deletes them. A backup is one file with everything in it, and anyone who opens the file can read it.</p>
         <div className="acts"><Button look="main" disabled={!some} onClick={() => void saveBackup()}>Save a backup</Button><Restore /></div>
       </section>
       {some && (
@@ -59,22 +59,25 @@ export function Settings() {
   )
 }
 
+const SHORTER = 'Not saved yet. Make it shorter to save it.'
+
 function First() {
   const { all } = useApp()
-  const { draft, set, dialogs } = useEditor(blankMe(), all!.me, true)
+  const { draft, set, dialogs } = useEditor(blankMe(), all!.me, { auto: true, hold: longMe })
   return (
     <section>
-      <Line label="Name on the receipt" value={draft.name} max={LIMITS.name} onText={(name) => set({ name })} />
+      <Line label="Name on the receipt" value={draft.name} max={LIMITS.name} then={SHORTER} onText={(name) => set({ name })} />
       <fieldset className="three">
         <legend>Ask me each night about</legend>
-        {draft.things.map((t, i) => <Line key={i} label={`Thing ${i + 1}`} hidden value={t} max={LIMITS.thing} onText={(v) => set({ things: draft.things.with(i, v) })} />)}
+        {draft.things.map((t, i) => <Line key={i} label={`Thing ${i + 1}`} hidden value={t} max={LIMITS.thing} then={SHORTER} onText={(v) => set({ things: draft.things.with(i, v) })} />)}
       </fieldset>
       {dialogs}
     </section>
   )
 }
 
-function Restore() {
+/** The button, and what it finds in the file. `quiet` is for the first screen, where it stands alone. */
+export function Restore({ look }: { look?: 'quiet' }) {
   const input = useRef<HTMLInputElement>(null)
   const [found, setFound] = useState<{ file: Backup; plan: Plan; again: boolean } | null>(null)
   const [bad, setBad] = useState('')
@@ -107,7 +110,7 @@ function Restore() {
   const today = calendarDay(new Date())
   return (
     <>
-      <Button onClick={() => input.current?.click()}>Restore a backup</Button>
+      <Button look={look} onClick={() => input.current?.click()}>Restore a backup</Button>
       <input ref={input} type="file" accept=".json,application/json" hidden aria-label="Backup file" onChange={(e) => void choose(e.target.files?.[0])} />
       {bad && <p className="bad" role="alert">{bad}</p>}
       {p && (

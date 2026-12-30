@@ -57,7 +57,8 @@ ul { margin: 0; padding: 0; list-style: none; }
 .ask.all > * { margin: 0; }
 .ask.all .pick legend { font-weight: 400; }
 .field { display: block; }
-.field > span:not(.hide), .three legend { display: block; margin-bottom: 8px; padding: 0; font-weight: 650; }
+.field > label { display: block; }
+.field > label > span:not(.hide), .three legend { display: block; margin-bottom: 8px; padding: 0; font-weight: 650; }
 .field + .field { margin-top: 10px; }
 input[type=text], textarea { display: block; width: 100%; min-height: 50px; padding: 11px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); color: var(--ink); font: inherit; }
 textarea { min-height: 128px; resize: none; field-sizing: content; }
@@ -105,6 +106,13 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .month b { flex: 0 0 108px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .month span { overflow: hidden; color: var(--soft); text-overflow: ellipsis; white-space: nowrap; }
 
+/* What can be done with a receipt stays at the foot of the window, however long the receipt is. */
+.acts.bar { position: sticky; bottom: 0; z-index: 1; margin: 18px -20px 0; padding: 12px 20px; border-top: 1px solid var(--hair); background: var(--desk); }
+main:has(.bar) { padding-bottom: 12px; }
+body:has(.bar) .toast { bottom: 88px; }
+.today .other small { display: block; }
+.again { margin-left: -12px; }
+
 /* The week */
 .weeks { display: flex; gap: 20px; margin: -14px 0 10px; }
 .weeks a { display: grid; place-items: center; min-height: 44px; min-width: 44px; }
@@ -144,6 +152,28 @@ dialog .acts:has(> :nth-child(3)) { flex-direction: column; align-items: stretch
 @media (max-width: 379px) {
   .pick.row legend { float: none; line-height: 1.4; margin-bottom: 6px; }
   .pick.row + .pick.row { margin-top: 16px; }
+}
+
+/* A phone at 200 percent zoom. */
+@media (max-width: 299px) {
+  main, .top nav { padding-inline: 12px; }
+  .top nav { flex-wrap: wrap; justify-content: flex-start; column-gap: 20px; }
+  .top a:last-child { text-align: start; }
+  .acts.bar { margin-inline: -12px; padding-inline: 12px; }
+  .paper { padding-inline: 12px; }
+  .paper .title { font-size: 32px; }
+  .paper .pair, .paper .why, .paper .total { flex-wrap: wrap; }
+  .paper p > span:last-child { max-width: 100%; margin-left: auto; }
+  tr { display: grid; grid-template-columns: repeat(7, 1fr); }
+  thead td { display: none; }
+  thead th { font-size: 13px; }
+  tbody th { grid-column: 1 / -1; padding-top: 8px; }
+  tbody td { border: 0; }
+}
+/* In a low window the receipt needs the room more. */
+@media (max-height: 499px) {
+  .acts.bar { position: static; border: 0; }
+  body:has(.bar) .toast { bottom: 20px; }
 }
 
 @media (min-width: 900px) {

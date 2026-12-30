@@ -36,7 +36,7 @@ test('the pictures for the docs', async ({ page }) => {
   await page.getByRole('group', { name: 'A walk' }).getByRole('radio', { name: 'Yes' }).click()
   await press(page, 'Next')
   await page.getByLabel('One thing for tomorrow').fill('Expense report before ten')
-  await press(page, 'Print receipt')
+  await press(page, 'Get receipt')
   await expect(slip(page)).toBeVisible()
   await page.evaluate(() => { Object.defineProperty(navigator, 'canShare', { value: undefined }) })
   const [file] = await Promise.all([page.waitForEvent('download'), press(page, 'Save picture')])

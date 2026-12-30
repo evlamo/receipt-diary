@@ -14,6 +14,9 @@ export function set(part: Partial<State>): void {
 export const get = (): State => state
 export const useApp = (): State => useSyncExternalStore((f) => { heard.add(f); return () => { heard.delete(f) } }, get)
 
+/** Looks at the clock again, for a screen that can't wait for the next minute. */
+export const tick = (): void => set({ now: new Date() })
+
 let asked = 0
 /** Reads everything again. Only the newest reading counts when two overlap. */
 export async function refresh(): Promise<void> {

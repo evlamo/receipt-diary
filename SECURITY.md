@@ -30,3 +30,5 @@ Days are not encrypted. Anyone who can use your browser profile can read them, a
 Browsers keep saved data per domain, not per folder. Any other page on the same domain as your copy of Receipts could read it. If you host it yourself, give it a domain of its own.
 
 On a shared computer, save a backup and use **Delete everything** in **Settings** before you leave.
+
+That button empties the page and its database, and nothing can be read in the page afterwards. **It does not wipe the disk.** The browser decides when its own files are cleaned, so traces of the old text may stay in them for a while, and somebody with access to the files and the right tools could read them. The page can't reach those files. If that matters to you, don't use a shared computer for this.

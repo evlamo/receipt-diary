@@ -1,4 +1,4 @@
-import { useEffect, useRef, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type MouseEvent, type ReactNode } from 'react'
+import { useEffect, useId, useRef, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type MouseEvent, type ReactNode } from 'react'
 import { go } from './router.ts'
 
 export function Link({ to, ...rest }: AnchorHTMLAttributes<HTMLAnchorElement> & { to: string }) {
@@ -24,7 +24,8 @@ export function Dialog({ title, children, onClose }: { title: string; children: 
     return () => d.close()
   }, [])
   return (
-    <dialog ref={box} aria-labelledby="dialog-title" onCancel={(e) => { e.preventDefault(); onClose() }}>
+    // Chrome closes it at the second Escape in a row without asking, so then it is opened again.
+    <dialog ref={box} aria-labelledby="dialog-title" onCancel={(e) => { e.preventDefault(); onClose() }} onClose={() => { if (box.current?.isConnected && !box.current.open) box.current.showModal() }}>
       <h2 id="dialog-title">{title}</h2>
       {children}
     </dialog>
@@ -53,24 +54,34 @@ export function Pick<T extends string | number>({ label, hint, options, value, o
   )
 }
 
-/** A text box that grows with its text. */
-export function Text({ label, hidden, value, onText, max, focus = false }: { label: string; hidden?: boolean; value: string; onText: (v: string) => void; max: number; focus?: boolean }) {
+interface Box { label: string; hidden?: boolean; value: string; onText: (v: string) => void; max: number; focus?: boolean; then?: string }
+
+/** A labelled box. It never cuts a text: past `max` it says by how much, and the screen does not go on. */
+function Field({ label, hidden, value, max, then = 'All of it is kept. Make it shorter to go on.', children }: Box & { children: (tie: { 'aria-invalid'?: true; 'aria-describedby'?: string }) => ReactNode }) {
+  const id = useId()
+  const over = value.length - max
   return (
-    <label className="field">
-      <span className={hidden ? 'hide' : ''}>{label}</span>
-      <textarea dir="auto" rows={4} maxLength={max} value={value} autoFocus={focus} onChange={(e) => onText(e.target.value)} />
-    </label>
+    <div className="field">
+      <label>
+        <span className={hidden ? 'hide' : ''}>{label}</span>
+        {children(over > 0 ? { 'aria-invalid': true, 'aria-describedby': id } : {})}
+      </label>
+      {over > 0 && <p id={id} className="bad" role="status"><b>{over.toLocaleString('en-US')} {over === 1 ? 'character' : 'characters'} too many.</b> {then}</p>}
+    </div>
   )
 }
 
-export function Line({ label, hidden, value, onText, max, focus = false }: { label: string; hidden?: boolean; value: string; onText: (v: string) => void; max: number; focus?: boolean }) {
-  return (
-    <label className="field">
-      <span className={hidden ? 'hide' : ''}>{label}</span>
-      <input type="text" dir="auto" autoComplete="off" maxLength={max} value={value} autoFocus={focus} onChange={(e) => onText(e.target.value)} />
-    </label>
-  )
+/** Goes to the first box with a text that is too long. False when there is none. */
+export function stopAtLong(): boolean {
+  const box = document.querySelector<HTMLElement>('main [aria-invalid]')
+  box?.focus()
+  return Boolean(box)
 }
+
+/** A text box that grows with its text. */
+export const Text = (p: Box) => <Field {...p}>{(tie) => <textarea dir="auto" rows={4} value={p.value} autoFocus={p.focus} onChange={(e) => p.onText(e.target.value)} {...tie} />}</Field>
+
+export const Line = (p: Box) => <Field {...p}>{(tie) => <input type="text" dir="auto" autoComplete="off" value={p.value} autoFocus={p.focus} onChange={(e) => p.onText(e.target.value)} {...tie} />}</Field>
 
 /** On a phone, putting the cursor in a box opens the keyboard over the question, so only a computer does it. */
 export const typing = (): boolean => matchMedia('(pointer: fine)').matches

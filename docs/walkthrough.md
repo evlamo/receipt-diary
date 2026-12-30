@@ -8,7 +8,7 @@ Avoid a private window. Many browsers throw away everything in it when you close
 
 Press **Start**. You get two questions, and you can press **Skip** on both.
 
-1. **What name goes on the receipt?** A first name is plenty. It is only printed on your receipts.
+1. **What name goes on the receipt?** A first name is plenty. It is only used on your receipts.
 2. **What should it ask you about each night?** Up to three things you'd like to be asked about, such as "Guitar" or "A walk".
 
 You can change both later in **Settings**.
@@ -21,13 +21,15 @@ The front page shows the day. If you wrote something for today the night before,
 
 Press **Check in**. Each screen asks one thing. Once you answer, **Skip** turns into **Next**.
 
-**How was the day?** Pick a number from 1 (low) to 5 (high) for any of the four. Press the number again to take it back.
+**How was the day?** Pick a number from 1 (low) to 5 (high) for any of the four. For stress, 5 is the hardest. Press the number again to take it back.
 
 ![Four rows, Mood, Energy, Focus and Stress, each with the numbers 1 to 5.](images/check-in.png)
 
 **What went well?** Write one thing per line. Each line becomes a line on the receipt.
 
-**What got missed?** The same way. Once you write something, it asks **Why?** with seven answers to pick from.
+Write as much as you like. One answer holds 10,000 characters, and if you go over, nothing is cut: the page tells you how much is too much.
+
+**What got missed?** The same way. Once you write something, it asks **Why?** with seven answers to pick from. If you write several things, it is one reason for the whole list.
 
 ![The question What got missed, with Expense report typed in and Put it off picked as the reason.](images/missed.png)
 
@@ -37,9 +39,11 @@ Press **Check in**. Each screen asks one thing. Once you answer, **Skip** turns 
 
 Everything is saved as you go. If you close the page, press **Continue** next time.
 
+If you leave it open and come back on a later day, it asks which day the check-in is for. What you wrote stays with the day you wrote it for.
+
 ## The receipt
 
-Press **Print receipt**. What you skipped is left out.
+Press **Get receipt**. What you skipped is left out.
 
 <img src="images/receipt.png" width="340" alt="The finished receipt as a picture.">
 
@@ -51,7 +55,7 @@ Something wrong? Press **Edit**, change it, and press **Save changes**.
 
 Until 4:00 in the morning, the page still means the evening before, and shows that date. If you meant the new day, press the link under the button, such as **Check in for Wednesday**.
 
-If you forgot last night, the front page offers **Check in for yesterday** until today's receipt is printed.
+If you forgot last night, the front page offers **Check in for yesterday** until you have today's receipt. Older days can't be added.
 
 ## Looking back
 
@@ -65,6 +69,6 @@ If you forgot last night, the front page offers **Check in for yesterday** until
 
 ## Keep a copy
 
-Your receipts are only in this browser. In **Settings**, press **Save a backup** now and then, and put the file somewhere private. Anyone who opens it can read it.
+Your receipts are only in this browser, and clearing the browser's data deletes them. In **Settings**, press **Save a backup** now and then, and put the file somewhere private. Anyone who opens it can read it.
 
-To move to another device, open Receipts there and press **Restore a backup** on the first screen or in **Settings**. It tells you what it will do before it does it.
+To move to another device, open Receipts there press **Restore a backup** on the first screen or in **Settings**, and pick the file. It tells you what it will do before it does it.

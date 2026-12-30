@@ -1,19 +1,64 @@
+import { useEffect, useReducer, useRef } from 'react'
 import { choices, longDay, calendarDay, stamp } from '../rules/day.ts'
-import { answered, ASK, stepsFor, thingsFor } from '../rules/questions.ts'
-import { blankDay, LIMITS, type DayRecord } from '../rules/record.ts'
-import { Button, Line, Text, typing } from '../ui/bits.tsx'
+import { answered, ASK, stepsFor, thingsFor, tooLong } from '../rules/questions.ts'
+import { blankDay, LIMITS, same, type DayRecord } from '../rules/record.ts'
+import { Button, Dialog, Line, stopAtLong, Text, typing } from '../ui/bits.tsx'
 import { useEditor } from '../ui/edit.tsx'
-import { back, finish, go } from '../ui/router.ts'
-import { useApp } from '../ui/state.ts'
+import { back, finish, go, openedOn, pickedToday } from '../ui/router.ts'
+import { tick, useApp } from '../ui/state.ts'
 import { Numbers, Reasons, Things } from './answers.tsx'
-import { fresh } from './day.tsx'
+import { fresh, resume } from './day.tsx'
 
 /** Whether a check-in for this day can be opened: it was started before, or it is today or the other day on offer. */
 export const allowed = (day: string, stored: boolean, now: Date): boolean => stored || [choices(now).day, choices(now).other].includes(day)
 
+/** After this long without a press or a letter, the person has been away. With nothing written, being asked too early is worse than too late. */
+const AWAY = 30 * 60_000
+const AWAY_EMPTY = 4 * 60 * 60_000
+
+/**
+ * Whether the person has to say which day this is for. That is so when they come back on a later day than the one on which
+ * they opened it or last said so. Somebody still busy when the clock passes 4:00 is not asked.
+ */
+function useWhichDay(day: string, written: boolean) {
+  const [, look] = useReducer((n: number) => n + 1, 0)
+  const active = useRef(openedOn() === choices(new Date()).day ? Date.now() : 0)
+  const said = useRef('')
+  // Read from the clock each time: what the rest of the page knows of the time may be from yesterday.
+  const today = choices(new Date()).day
+  const asking = () => {
+    const now = new Date()
+    const today = choices(now).day
+    const on = openedOn()
+    // Without a day in the history, the address was opened by hand.
+    return day !== today && said.current !== today && (on ? on !== today : written) && now.getTime() - active.current > (written ? AWAY : AWAY_EMPTY)
+  }
+  const latest = useRef(asking)
+  latest.current = asking
+  useEffect(() => {
+    // Not every browser tells a page that it is back. Then the first press or letter asks, and does nothing else.
+    const touch = (e: Event) => {
+      if ((e.target as Element).closest?.('dialog')) return
+      if (latest.current()) { e.preventDefault(); e.stopPropagation(); look() } else active.current = Date.now()
+    }
+    const kinds = ['keydown', 'beforeinput', 'click'] as const
+    for (const k of kinds) addEventListener(k, touch, true)
+    return () => { for (const k of kinds) removeEventListener(k, touch, true) }
+  }, [])
+  const keep = () => { said.current = choices(new Date()).day; active.current = Date.now(); pickedToday(); look() }
+  return { asking: asking(), today, keep }
+}
+
 export function CheckIn({ day, step }: { day: string; step: number }) {
   const { all, now } = useApp()
-  const { draft, set, save, dialogs } = useEditor<DayRecord>(blankDay(day), all!.days[day] ?? null, true)
+  const { editor, draft, set, save, dialogs } = useEditor<DayRecord>(blankDay(day), all!.days[day] ?? null, { auto: true })
+  // Not `dirty`: right after a save that is false, and the list of days may not have this one yet.
+  const written = day in all!.days || !same(draft, blankDay(day))
+  const which = useWhichDay(day, written)
+  // Nothing was answered yet, so there is nothing to ask about.
+  const stale = which.asking && !written
+  useEffect(() => { if (stale) go('/', { replace: true }) }, [stale])
+  const { today } = which
   const things = thingsFor(all!.me?.things ?? [], draft.things)
   const steps = stepsFor(things)
   const at = Math.min(Math.max(step, 1), steps.length)
@@ -21,6 +66,8 @@ export function CheckIn({ day, step }: { day: string; step: number }) {
   const last = at === steps.length
 
   const next = async () => {
+    if (tooLong(draft, asks)) { stopAtLong(); void save(); return }
+    if (last && steps.some((s) => tooLong(draft, s))) { if (await save()) go(resume(draft)); return }
     if (last) set({ printed: stamp(new Date()) })
     if (!(await save())) return
     if (!last) { go(`/check-in/${day}/${at + 1}`); return }
@@ -28,6 +75,17 @@ export function CheckIn({ day, step }: { day: string; step: number }) {
     void navigator.storage?.persist?.().catch(() => undefined)
     fresh.day = day
     finish(day === choices(new Date()).day ? '/' : `/receipt/${day}`)
+  }
+
+  /** The old day stays as it is, unfinished. */
+  const other = async () => {
+    if (!(await save())) return
+    // Without this, the page may still think it is the day before, and refuse the new one.
+    tick()
+    const to = choices(new Date()).day
+    const there = all!.days[to]
+    go(there ? resume(there) : `/check-in/${to}/1`, { replace: true })
+    pickedToday()
   }
 
   return (
@@ -41,11 +99,20 @@ export function CheckIn({ day, step }: { day: string; step: number }) {
         {asks === 'things' && <Things names={things} draft={draft} set={set} />}
         {asks === 'tomorrow' && <Line key="tomorrow" label={ASK.tomorrow} hidden value={draft.tomorrow} max={LIMITS.short} focus={typing()} onText={(tomorrow) => set({ tomorrow })} />}
         <div className="acts">
-          <Button look="main" type="submit">{last ? 'Print receipt' : answered(draft, asks) ? 'Next' : 'Skip'}</Button>
+          <Button look="main" type="submit">{last ? 'Get receipt' : answered(draft, asks) ? 'Next' : 'Skip'}</Button>
           <Button look="quiet" onClick={() => (at > 1 ? back(`/check-in/${day}/${at - 1}`) : go('/'))}>{at > 1 ? 'Back' : 'Close'}</Button>
         </div>
       </form>
       {dialogs}
+      {which.asking && written && !editor.problem && (
+        <Dialog title="Which day is this check-in for?" onClose={() => {}}>
+          <p>You started it for {longDay(day, today)}. What you wrote stays there, whichever day you pick.</p>
+          <div className="acts">
+            <Button onClick={which.keep}>Go on with {longDay(day, today)}</Button>
+            <Button onClick={() => void other()}>{all!.days[today] ? 'Go to' : 'Start'} {longDay(today, today)}</Button>
+          </div>
+        </Dialog>
+      )}
     </main>
   )
 }

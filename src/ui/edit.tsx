@@ -6,30 +6,44 @@ import { Editor } from '../store/editor.ts'
 import { Slip } from '../slip/slip.tsx'
 import { Button, Dialog } from './bits.tsx'
 import { go, setGuard } from './router.ts'
-import { saved } from './state.ts'
+import { saved, say } from './state.ts'
 
+/** A save comes after a short pause in the typing, and at the latest after the second time, however steady it is. */
 const WAIT = 400
+const LONGEST = 2000
 
-/** Holds one record while a screen changes it. With `auto`, every change is saved shortly after it is made. */
-export function useEditor<T extends Saved>(blank: T, stored: T | null, auto: boolean) {
+interface How<T> {
+  /** Every change is saved shortly after it is made. */
+  auto: boolean
+  /** Whether a text is too long to be saved here. Until it is shorter nothing is, and leaving asks first. */
+  hold?: (draft: T) => boolean
+  /** What happens once the version of this tab was picked and saved. */
+  kept?: () => void
+}
+
+/** Holds one record while a screen changes it. */
+export function useEditor<T extends Saved>(blank: T, stored: T | null, { auto, hold, kept = () => say('Saved') }: How<T>) {
   const [, draw] = useReducer((n: number) => n + 1, 0)
   const [leaving, setLeaving] = useState<string | null>(null)
   const [editor] = useState(() => new Editor<T>(blank, stored))
   const timer = useRef(0)
+  const latestBy = useRef(0)
+  const saves = () => auto && !hold?.(editor.draft)
+  const calm = () => { clearTimeout(timer.current); clearTimeout(latestBy.current); latestBy.current = 0 }
 
   const save = async (): Promise<boolean> => {
-    clearTimeout(timer.current)
+    calm()
     const changed = editor.dirty
     const ok = await editor.save()
     if (changed && ok) await saved()
     return ok
   }
-  const latest = useRef(save)
-  latest.current = save
+  const latest = useRef({ save, saves })
+  latest.current = { save, saves }
 
   useEffect(() => {
     editor.onChange = draw
-    const flush = () => { if (auto && editor.dirty) void latest.current() }
+    const flush = () => { if (latest.current.saves() && editor.dirty) void latest.current.save() }
     const hidden = () => { if (document.hidden) flush() }
     const unload = (e: BeforeUnloadEvent) => { if (editor.dirty) { flush(); e.preventDefault() } }
     document.addEventListener('visibilitychange', hidden)
@@ -38,29 +52,38 @@ export function useEditor<T extends Saved>(blank: T, stored: T | null, auto: boo
     document.addEventListener('focusout', flush)
     setGuard((to) => {
       if (!editor.dirty) return true
-      if (auto) void latest.current().then((ok) => { if (ok) go(to, { force: true }); else setLeaving(to) })
+      if (latest.current.saves()) void latest.current.save().then((ok) => { if (ok) go(to, { force: true }); else setLeaving(to) })
       else setLeaving(to)
       return false
     })
     return () => {
-      clearTimeout(timer.current)
+      calm()
       document.removeEventListener('visibilitychange', hidden)
       removeEventListener('beforeunload', unload)
       document.removeEventListener('focusout', flush)
       setGuard(null)
       editor.onChange = () => {}
     }
-  }, [editor, auto])
+  }, [editor])
   useEffect(() => { editor.sync(stored) }, [editor, stored])
 
   const set = (part: Partial<T>) => {
     editor.set(part)
     clearTimeout(timer.current)
-    if (auto) timer.current = window.setTimeout(() => void latest.current(), WAIT)
+    if (!saves()) { calm(); return }
+    timer.current = window.setTimeout(() => void latest.current.save(), WAIT)
+    latestBy.current ||= window.setTimeout(() => void latest.current.save(), LONGEST)
+  }
+  /** The two versions were settled. Whoever was on the way out goes on. */
+  const settled = (after: () => void) => { if (leaving === null) after(); else { setLeaving(null); go(leaving, { force: true }) } }
+  const mine = async () => {
+    if (!(await editor.keepMine())) return
+    await saved()
+    settled(kept)
   }
   const dialogs = (
     <>
-      <Trouble editor={editor} again={() => void save()} mine={() => void editor.keepMine().then((ok) => (ok ? saved() : undefined))} />
+      <Trouble editor={editor} again={() => void save()} mine={() => void mine()} theirs={() => { editor.takeTheirs(); settled(() => {}) }} />
       {leaving !== null && editor.problem?.kind !== 'conflict' && (
         <Dialog title="Leave without saving?" onClose={() => setLeaving(null)}>
           <p>Your changes on this page are not saved.</p>
@@ -76,7 +99,7 @@ export function useEditor<T extends Saved>(blank: T, stored: T | null, auto: boo
 }
 
 /** Says when something could not be saved, and lets the person decide between two versions. */
-function Trouble<T extends Saved>({ editor, again, mine }: { editor: Editor<T>; again: () => void; mine: () => void }) {
+function Trouble<T extends Saved>({ editor, again, mine, theirs }: { editor: Editor<T>; again: () => void; mine: () => void; theirs: () => void }) {
   const p = editor.problem
   if (!p) return null
   if (p.kind === 'failed') {
@@ -87,7 +110,7 @@ function Trouble<T extends Saved>({ editor, again, mine }: { editor: Editor<T>; 
     return (
       <Dialog title="This was deleted in another tab" onClose={stay}>
         <p>Do you want to save it again?</p>
-        <div className="acts"><Button look="main" onClick={mine}>Save it again</Button><Button onClick={() => { editor.takeTheirs() }}>Leave it deleted</Button></div>
+        <div className="acts"><Button look="main" onClick={mine}>Save it again</Button><Button onClick={theirs}>Leave it deleted</Button></div>
       </Dialog>
     )
   }
@@ -96,7 +119,7 @@ function Trouble<T extends Saved>({ editor, again, mine }: { editor: Editor<T>; 
       <p>Nothing has been replaced yet. Which one do you want to keep?</p>
       <div className="versions">
         <Version title="This tab" act="Keep this tab’s" onPick={mine}><Show record={editor.draft} /></Version>
-        <Version title="The other tab" act="Keep the other tab’s" onPick={() => editor.takeTheirs()}><Show record={p.theirs} /></Version>
+        <Version title="The other tab" act="Keep the other tab’s" onPick={theirs}><Show record={p.theirs} /></Version>
       </div>
     </Dialog>
   )

@@ -14,7 +14,11 @@ For developers. Receipts is a small TypeScript and React page that builds to sta
 
 ## Days
 
-A day is a plain `YYYY-MM-DD` string, made from the device's local clock. No time zone is stored, so travel can't move a receipt. `choices` in `src/rules/day.ts` holds the 4:00 rule: it gives the day a check-in belongs to and the other one on offer. An open check-in takes its day from the address, not from the clock.
+A day is a plain `YYYY-MM-DD` string, made from the device's local clock. No time zone is stored, so travel can't move a receipt. `choices` in `src/rules/day.ts` holds the 4:00 rule: it gives the day a check-in belongs to and the other one on offer. An open check-in takes its day from the address, not from the clock. The browser's history entry remembers which day it was when the check-in was opened, and `useWhichDay` in `src/screens/checkin.tsx` compares that with the clock to know when to ask.
+
+## Texts that are too long
+
+The limits are in `LIMITS` in `src/rules/record.ts`. No box has a `maxlength`, because browsers drop the rest without a word. `Field` in `src/ui/bits.tsx` says how much is too much and marks the box as invalid, and `stopAtLong` keeps a screen from going on. A check-in saves such a text anyway, so a reload can't lose it. `readBackup` accepts any length for a day's own answers for the same reason.
 
 ## One record, several tabs
 
@@ -32,7 +36,7 @@ Tabs tell each other about a save over a `BroadcastChannel`. A tab that missed t
 
 ## Addresses
 
-Screens live after the `#`, such as `#/receipt/2026-12-29`, so any file host works. `src/ui/router.ts` remembers where a check-in was opened. After printing, the back button skips its questions. A screen with unsaved changes can stop the page from moving on.
+Screens live after the `#`, such as `#/receipt/2026-12-29`, so any file host works. `src/ui/router.ts` remembers where a check-in was opened. After the receipt, the back button skips its questions. A screen with unsaved changes can stop the page from moving on.
 
 ## Offline, and what the page may load
 

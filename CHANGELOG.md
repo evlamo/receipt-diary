@@ -2,6 +2,22 @@
 
 What changed in Receipts, newest first.
 
+## Not released yet
+
+- Long answers hold 10,000 characters instead of 400. No box cuts a text any more: a text that is too long stays whole, and the page says by how much
+- Coming back to an open check-in on a later day asks which day it is for
+- **Print receipt** is now **Get receipt**
+- **Restore a backup** opens the file picker right on the first screen
+- **Save picture**, **Edit** and **Delete** stay at the foot of the window
+- Stress is written in words on the receipt, such as "high, 4 / 5"
+- **Why?** says when one reason stands for a whole list
+- The screens say how far back a check-in can go, and that clearing the browser deletes the diary
+- Typing is saved at least every two seconds, not only after a pause
+- Settling a difference between two tabs says that it saved, and no longer claims that it did not
+- The menu and the week fit a phone at 200 percent zoom
+- Week reaches receipts dated ahead, and the picture keeps right-to-left lines in order
+- Backups are now version 2. Files of version 1 still restore
+
 ## 1.0.0, December 30, 2026
 
 The first version.

@@ -6,20 +6,20 @@ import { blankDay, LIMITS, type DayRecord } from '../rules/record.ts'
 import { picture } from '../slip/picture.ts'
 import { Slip } from '../slip/slip.tsx'
 import { remove } from '../store/db.ts'
-import { Button, Dialog, Line, Link, Text } from '../ui/bits.tsx'
+import { Button, Dialog, Line, Link, stopAtLong, Text } from '../ui/bits.tsx'
 import { useEditor } from '../ui/edit.tsx'
 import { hand } from '../ui/files.ts'
 import { go } from '../ui/router.ts'
 import { get, saved, say, useApp } from '../ui/state.ts'
 import { Numbers, Reasons, Things } from './answers.tsx'
 
-/** The day whose receipt was printed a moment ago, so it is fed out of the printer once. */
+/** The day whose receipt was printed a moment ago, so it is fed out once. */
 export const fresh: { day: string | null } = { day: null }
 
 /** The long date, with the month and the number kept on one line. */
 const tied = (day: string, now: Date) => longDay(day, calendarDay(now)).replace(/ (?=\d)/, '\u00a0')
 
-const resume = (d: DayRecord) => `/check-in/${d.day}/${firstOpen(d, thingsFor(get().all?.me?.things ?? [], d.things))}`
+export const resume = (d: DayRecord) => `/check-in/${d.day}/${firstOpen(d, thingsFor(get().all?.me?.things ?? [], d.things))}`
 
 /** One saved day, finished or not, with everything that can be done to it. */
 function DayView({ record }: { record: DayRecord }) {
@@ -48,7 +48,7 @@ function DayView({ record }: { record: DayRecord }) {
   return (
     <>
       {record.printed ? <Slip receipt={receipt} fresh={isFresh} /> : <p>Not finished yet.</p>}
-      <div className="acts mid">
+      <div className={record.printed ? 'acts mid bar' : 'acts mid'}>
         {record.printed ? <Button look="main" onClick={() => void savePicture()}>Save picture</Button> : <Button look="main" onClick={() => go(resume(record))}>Continue</Button>}
         {record.printed && <Button onClick={() => go(`/edit/${record.day}`)}>Edit</Button>}
         <Button look="quiet" onClick={() => setAsking(record)}>Delete</Button>
@@ -71,13 +71,15 @@ export function Today() {
   const second = all!.days[other]
   // Once today has its receipt, the day before is not brought up again.
   const offer = !second?.printed && (late || !record?.printed)
+  // Said the same whether or not days are missing, but not to somebody who has only just begun.
+  const older = Object.keys(all!.days).some((d) => d < day && d < other)
   return (
     <main id="main" className="today">
       {/* The receipt itself carries the date. */}
       <h1 className={record?.printed ? 'hide' : ''}>{tied(day, now)}</h1>
       {!record?.printed && note && <p className="note"><span>From the night before</span><q dir="auto">{note}</q></p>}
       {record ? <DayView key={day} record={record} /> : <div className="acts"><Button look="main" onClick={() => go(`/check-in/${day}/1`)}>Check in</Button></div>}
-      {offer && <p className="other"><Link to={second ? resume(second) : `/check-in/${other}/1`}>{second ? 'Continue' : 'Check in for'} {late ? weekday(other) : 'yesterday'}</Link></p>}
+      {offer && <p className="other"><Link to={second ? resume(second) : `/check-in/${other}/1`}>{second ? 'Continue' : 'Check in for'} {late ? weekday(other) : 'yesterday'}</Link>{older && <small>Older days can’t be added.</small>}</p>}
     </main>
   )
 }
@@ -92,13 +94,18 @@ export function OneDay({ record }: { record: DayRecord }) {
   )
 }
 
+const SHORTER = 'Not saved yet. Make it shorter to save it.'
+
 export function Edit({ day }: { day: string }) {
   const { all, now } = useApp()
-  const { editor, draft, set, save, dialogs } = useEditor<DayRecord>(blankDay(day), all!.days[day] ?? null, false)
+  const { editor, draft, set, save, dialogs } = useEditor<DayRecord>(blankDay(day), all!.days[day] ?? null, { auto: false, kept: () => leave(true) })
   const things = thingsFor(all!.me?.things ?? [], draft.things)
   const done = async () => {
+    if (stopAtLong()) return
     const changed = editor.dirty
-    if (!(await save())) return
+    if (await save()) leave(changed)
+  }
+  const leave = (changed: boolean) => {
     if (changed) say('Changes saved')
     if (history.state?.n > 0) history.back()
     else go(`/receipt/${day}`, { replace: true })
@@ -108,10 +115,10 @@ export function Edit({ day }: { day: string }) {
       <form className="ask all" onSubmit={(e) => { e.preventDefault(); void done() }}>
         <h1>Edit {tied(day, now)}</h1>
         <section><h2>{ASK.numbers}</h2><Numbers draft={draft} set={set} /></section>
-        <Text label={ASK.well} value={draft.well} max={LIMITS.long} onText={(well) => set({ well })} />
-        <section><Text label={ASK.missed} value={draft.missed} max={LIMITS.long} onText={(missed) => set({ missed })} /><Reasons draft={draft} set={set} /></section>
+        <Text label={ASK.well} value={draft.well} max={LIMITS.long} then={SHORTER} onText={(well) => set({ well })} />
+        <section><Text label={ASK.missed} value={draft.missed} max={LIMITS.long} then={SHORTER} onText={(missed) => set({ missed })} /><Reasons draft={draft} set={set} /></section>
         {things.length > 0 && <section><h2>{ASK.things}</h2><Things names={things} draft={draft} set={set} /></section>}
-        <Line label={ASK.tomorrow} value={draft.tomorrow} max={LIMITS.short} onText={(tomorrow) => set({ tomorrow })} />
+        <Line label={ASK.tomorrow} value={draft.tomorrow} max={LIMITS.short} then={SHORTER} onText={(tomorrow) => set({ tomorrow })} />
         <div className="acts"><Button look="main" type="submit">Save changes</Button><Button look="quiet" onClick={() => go(`/receipt/${day}`)}>Cancel</Button></div>
       </form>
       {dialogs}

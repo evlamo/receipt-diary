@@ -20,7 +20,7 @@ function Line({ row }: { row: Row }) {
   }
 }
 
-/** One day as a till slip. `fresh` feeds it out of the printer once. */
+/** One day as a till slip. `fresh` feeds it out once. */
 export function Slip({ receipt, fresh = false }: { receipt: Receipt; fresh?: boolean }) {
   return (
     <article className={fresh ? 'slip fresh' : 'slip'} aria-label={`Receipt for ${fullDay(receipt.day)}`}>
