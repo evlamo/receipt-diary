@@ -1,0 +1,70 @@
+# Walk-through: one evening
+
+You don't need to know anything technical. Words in **bold** are what you see on the screen.
+
+Avoid a private window. Many browsers throw away everything in it when you close it.
+
+## The first time
+
+Press **Start**. You get two questions, and you can press **Skip** on both.
+
+1. **What name goes on the receipt?** A first name is plenty. It is only printed on your receipts.
+2. **What should it ask you about each night?** Up to three things you'd like to be asked about, such as "Guitar" or "A walk".
+
+You can change both later in **Settings**.
+
+## The check-in
+
+The front page shows the day. If you wrote something for today the night before, it is there too.
+
+![The front page with the date, the note from the night before, and the Check in button.](images/today.png)
+
+Press **Check in**. Each screen asks one thing. Once you answer, **Skip** turns into **Next**.
+
+**How was the day?** Pick a number from 1 (low) to 5 (high) for any of the four. Press the number again to take it back.
+
+![Four rows, Mood, Energy, Focus and Stress, each with the numbers 1 to 5.](images/check-in.png)
+
+**What went well?** Write one thing per line. Each line becomes a line on the receipt.
+
+**What got missed?** The same way. Once you write something, it asks **Why?** with seven answers to pick from.
+
+![The question What got missed, with Expense report typed in and Put it off picked as the reason.](images/missed.png)
+
+**Did you get to these?** Your own things, each with **Yes**, **Partly** or **Not today**. You won't see this if you have none.
+
+**One thing for tomorrow.** It is shown to you the next day.
+
+Everything is saved as you go. If you close the page, press **Continue** next time.
+
+## The receipt
+
+Press **Print receipt**. What you skipped is left out.
+
+<img src="images/receipt.png" width="340" alt="The finished receipt as a picture.">
+
+**Save picture** gives you the receipt as an image. On a phone it should open the share sheet, so you can put it with your photos. On a computer it goes to your downloads. Anyone you send it to can read it.
+
+Something wrong? Press **Edit**, change it, and press **Save changes**.
+
+## If it's past midnight
+
+Until 4:00 in the morning, the page still means the evening before, and shows that date. If you meant the new day, press the link under the button, such as **Check in for Wednesday**.
+
+If you forgot last night, the front page offers **Check in for yesterday** until today's receipt is printed.
+
+## Looking back
+
+**Receipts** lists every day you have. Press one to open it. **Delete** asks you first.
+
+![The Receipts page, a list of days by month, each with the first thing written that day.](images/receipts.png)
+
+**Week** puts one week on a page: the numbers, what went well, what got missed, and how often you got to your own things. It only repeats what you wrote.
+
+![The Week page with a small table of numbers and lists of what went well and what got missed.](images/week.png)
+
+## Keep a copy
+
+Your receipts are only in this browser. In **Settings**, press **Save a backup** now and then, and put the file somewhere private. Anyone who opens it can read it.
+
+To move to another device, open Receipts there and press **Restore a backup** on the first screen or in **Settings**. It tells you what it will do before it does it.

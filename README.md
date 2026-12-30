@@ -1,0 +1,93 @@
+# Receipts
+
+A few short questions at the end of the day, printed as a till slip. Everything stays in your browser.
+
+<p align="center"><img src="docs/images/receipt.png" width="380" alt="A till slip with torn edges. Tuesday, December 29, 2026. Mood 4 out of 5, energy 2, focus 3, stress 2. Went well: long walk before work, soup came out right. Missed: expense report, why: put it off. Guitar: partly. A walk: yes. For tomorrow: expense report before ten. Total: 1 day. Thank you for showing up. A barcode."></p>
+
+It is for people who want to end the day by looking at it for a minute, and don't want an account, a streak or a chart.
+
+**No real users have tried it yet.** It has only been tested by software and by its makers. **It is a diary, not medical or mental health help.**
+
+## What it does
+
+1. **Asks two things once.** A name for the receipt, and up to three things of your own to ask about each night, such as "Guitar". You can skip both.
+2. **Checks in with you in the evening.** Four or five short screens. Every question can be skipped, and every answer is saved as you give it.
+3. **Prints the day.** The receipt repeats what you wrote, in your words. You can save it as a picture.
+4. **Keeps past receipts.** Open, edit or delete any of them.
+5. **Shows the week.** What the receipts say, side by side. No averages, trends or guesses about causes.
+6. **Backs up, restores and deletes everything.**
+
+Every receipt ends with the same total, 1 day, and the same thanks. A missed day is never mentioned.
+
+## Quick start
+
+There is no hosted copy yet, so you run it on your own computer. You need [Node.js](https://nodejs.org/) 22.18 or newer. In the folder with these files:
+
+```sh
+npm ci
+npm start
+```
+
+Open the address it prints and press **Start**. The [walk-through](docs/walkthrough.md) goes through one evening.
+
+`npm run build` writes plain files to `dist/`. Any static file host can serve them, from any folder. Use an address that starts with `https://`, because browsers only keep a page for offline use there or on `localhost`.
+
+## How it fits a normal day
+
+Open it when the day is done. A check-in should take under two minutes, though nobody has been timed. If you stop halfway, it goes on where you were.
+
+After midnight it is still last night until 4:00, so a late check-in lands on the right day. The screen names the day and lets you pick the new one instead. The next evening it shows you the one thing you wrote for that day.
+
+## Privacy
+
+- There is no server, account, tracking or AI. The built page tells the browser to refuse every address but its own.
+- Your days are kept in this browser, on this device, and **anyone who uses this browser can read them**. There is no lock.
+- **A backup is a readable file.** So is a saved picture. Keep them where you would keep a diary.
+- You can check this: load the page once, turn off the internet, and use it. It works the same.
+
+## Limits
+
+- One browser on one device. Nothing is synced, so a lost device or cleared browser data means lost receipts. Make a backup now and then.
+- Some browsers, Safari among them, clear what a page has saved if you don't visit it for a while.
+- It can't remind you. A page without a server has no reliable way to.
+- A new check-in can be for today or yesterday, not further back.
+- English only, with dates written the American way.
+
+## What is not tested
+
+The tests run in Chromium only, at phone and computer sizes. These are **not tested**:
+
+- Safari, Firefox, and any real phone or tablet
+- the share sheet that **Save picture** opens on a phone
+- listening to it with a real screen reader (automatic accessibility checks find no faults)
+- the browser's own freeze and return of a page with the back button. The tests send the page the same signal instead.
+- years of use, or a device whose storage is truly full (the tests fake that error)
+
+## Who should use something else
+
+- If you want reminders, sync between devices, a lock, photos or search, a diary app from your app store does more.
+- If you want to find patterns in your mood, use a tracker made for that. This one refuses to guess.
+- If you are looking for treatment or support, this is not that, and it never gives advice.
+
+## Questions
+
+**Why is the total always 1 day?** A total that goes up and down would grade your day. Turning up is the only thing counted.
+
+**Can I change a receipt?** Yes. Open it and press **Edit**. It keeps the time it was first printed.
+
+**What is in the barcode?** The date, and nothing else.
+
+**Can I use it on my phone?** It is laid out for a phone first, but it has not been tried on a real one.
+
+## Documentation
+
+- [Walk-through](docs/walkthrough.md): one evening, step by step
+- [Reference](docs/reference.md): every screen, limit, message and the backup file
+- [Troubleshooting](docs/troubleshooting.md): when it won't save, open or restore
+- [How it works inside](docs/how-it-works.md): for developers
+- [What the first version does](docs/spec.md), and what was left out on purpose
+- [Contributing](CONTRIBUTING.md), [security](SECURITY.md), [changes](CHANGELOG.md) and [other people's work in it](THIRD_PARTY.md)
+
+## License
+
+MIT, Copyright (c) 2026 Evan LaMontagne. The lettering on the receipt is Share Tech Mono, under the SIL Open Font License 1.1.

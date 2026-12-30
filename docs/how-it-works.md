@@ -1,0 +1,45 @@
+# How it works inside
+
+For developers. Receipts is a small TypeScript and React page that builds to static files.
+
+| Folder | What is in it |
+|---|---|
+| `src/rules` | Days, questions, the receipt, the week and the barcode. Plain functions, no browser |
+| `src/store` | The browser database, the editor that holds one record while it is changed, and backups |
+| `src/slip` | The receipt on the page and as a picture |
+| `src/ui` | Addresses, shared parts, state and style |
+| `src/screens` | One file for each group of screens |
+| `scripts` | Writes the service worker, and serves the build for tests |
+| `tests` | `unit` runs in Node, `e2e` in Chromium |
+
+## Days
+
+A day is a plain `YYYY-MM-DD` string, made from the device's local clock. No time zone is stored, so travel can't move a receipt. `choices` in `src/rules/day.ts` holds the 4:00 rule: it gives the day a check-in belongs to and the other one on offer. An open check-in takes its day from the address, not from the clock.
+
+## One record, several tabs
+
+`Editor` in `src/store/editor.ts` holds two versions of a record: the one on the screen, and the one this tab last knew to be saved. `change` in `src/store/db.ts` gets both. In one database transaction it reads what is stored and writes only the fields that differ.
+
+If another tab changed one of those same fields since, nothing is written. The person sees both versions and picks. If different fields changed, both changes are kept. If the day was deleted, the person is asked.
+
+There is no version counter in the records. Comparing the fields is enough, and it keeps the backup file simple.
+
+Tabs tell each other about a save over a `BroadcastChannel`. A tab that missed the message reads the records again when it is shown, or when the back button brings it back (`pageshow`).
+
+## The receipt
+
+`receiptOf` turns a day into what is on its receipt, and `rowsOf` turns that into a list of printed rows. The page draws the rows as HTML and `picture.ts` draws the same rows on a canvas, so the two can't say different things. `picture.ts` goes through the rows twice: once to measure the height, once to paint.
+
+## Addresses
+
+Screens live after the `#`, such as `#/receipt/2026-12-29`, so any file host works. `src/ui/router.ts` remembers where a check-in was opened. After printing, the back button skips its questions. A screen with unsaved changes can stop the page from moving on.
+
+## Offline, and what the page may load
+
+`scripts/build-sw.ts` lists the built files and names the cache after a hash of them. A new version waits until the person presses **Reload**.
+
+The built page has a Content Security Policy that allows its own files and nothing else, with no inline scripts or styles. `vite.config.ts` holds it. The dev server runs without it, so check a new feature in the build too.
+
+## Tests
+
+The rules and the store were written tests first. The browser tests fail on any console error, any uncaught error and any request outside the page's own folder. They check every screen with axe, in light and dark, and look for sideways scrolling and small buttons at 390 and 320 pixels.
