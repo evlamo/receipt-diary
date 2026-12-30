@@ -1,0 +1,34 @@
+import { SCORES, type DayRecord, type Thing } from './record.ts'
+
+export type Step = 'numbers' | 'well' | 'missed' | 'things' | 'tomorrow'
+
+export const ASK: Record<Step, string> = {
+  numbers: 'How was the day?',
+  well: 'What went well?',
+  missed: 'What got missed?',
+  things: 'Did you get to these?',
+  tomorrow: 'One thing for tomorrow',
+}
+
+/** The things to ask about: those already answered that day, then the ones in Settings. */
+export function thingsFor(wanted: readonly string[], answered: readonly Thing[]): string[] {
+  return [...new Set([...answered.map((t) => t.label), ...wanted.map((w) => w.trim()).filter(Boolean)])]
+}
+
+export const stepsFor = (things: readonly string[]): Step[] => ['numbers', 'well', 'missed', ...(things.length ? ['things' as const] : []), 'tomorrow']
+
+export function answered(d: DayRecord, step: Step): boolean {
+  switch (step) {
+    case 'numbers': return SCORES.some(([k]) => d[k] !== null)
+    case 'well': return d.well.trim() !== ''
+    case 'missed': return d.missed.trim() !== '' || d.why !== null
+    case 'things': return d.things.length > 0
+    case 'tomorrow': return d.tomorrow.trim() !== ''
+  }
+}
+
+/** Where to go on: the question after the last answered one, counted from 1. */
+export function firstOpen(d: DayRecord, things: readonly string[]): number {
+  const steps = stepsFor(things)
+  return Math.min(steps.findLastIndex((s) => answered(d, s)) + 2, steps.length)
+}

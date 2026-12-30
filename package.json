@@ -1,0 +1,42 @@
+{
+  "name": "receipts",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A private end-of-day check-in that prints the day as a till slip. Everything stays in the browser.",
+  "license": "MIT",
+  "author": "Evan LaMontagne",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "start": "npm run build && node scripts/serve.ts",
+    "dev": "vite",
+    "build": "vite build && node scripts/build-sw.ts",
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint --deny-warnings",
+    "test": "vitest run",
+    "e2e": "npm run build && playwright test --project=phone --project=computer",
+    "pictures": "npm run build && playwright test --project=pictures",
+    "check": "npm run typecheck && npm run lint && npm run test && npm run e2e"
+  },
+  "dependencies": {
+    "@fontsource/share-tech-mono": "^5.3.1",
+    "idb": "^8.0.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "fake-indexeddb": "^6.2.9",
+    "oxlint": "^1.100.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

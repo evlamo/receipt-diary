@@ -1,0 +1,42 @@
+import { fullDay, printedAt } from './day.ts'
+import { ANSWERS, REASONS, SCORES, type DayRecord, type Score } from './record.ts'
+
+export interface Receipt {
+  day: string
+  date: string
+  time: string
+  name: string
+  scores: { label: string; value: Score }[]
+  well: string[]
+  missed: string[]
+  why: string | null
+  things: { label: string; answer: string }[]
+  tomorrow: string
+  blank: boolean
+  total: string
+  thanks: string
+}
+
+export const lines = (text: string): string[] => text.split('\n').map((l) => l.trim()).filter(Boolean)
+
+/** Turns a day into its receipt. It repeats and leaves out, and never adds a judgment: every day ends the same way. */
+export function receiptOf(d: DayRecord, name: string): Receipt {
+  const said = {
+    scores: SCORES.flatMap(([k, label]) => (d[k] === null ? [] : [{ label, value: d[k] }])),
+    well: lines(d.well),
+    missed: lines(d.missed),
+    why: d.why && REASONS[d.why],
+    things: d.things.map((t) => ({ label: t.label, answer: ANSWERS[t.answer] })),
+    tomorrow: lines(d.tomorrow).join(' '),
+  }
+  return {
+    day: d.day,
+    date: fullDay(d.day),
+    time: d.printed ? printedAt(d.day, d.printed) : '',
+    name: name.trim(),
+    ...said,
+    blank: Object.values(said).every((v) => !v || v.length === 0),
+    total: '1 day',
+    thanks: 'Thank you for showing up',
+  }
+}
