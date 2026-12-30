@@ -69,7 +69,7 @@ function App() {
     <>
       {!bare && (
         <header className="top">
-          <nav aria-label="Pages">{PAGES.map(([to, name]) => <Link key={to} to={to} aria-current={page === to ? 'page' : undefined}>{name}</Link>)}</nav>
+          <nav aria-label="Pages">{PAGES.map(([to, name]) => <Link key={to} to={to} data-name={name} aria-current={page === to ? 'page' : undefined}>{name}</Link>)}</nav>
         </header>
       )}
       {app.blocked && <div className="alarm" role="alert"><p><b>This browser won’t let Receipts save.</b> A private window is a common reason. Nothing you write here will be kept.</p><Button onClick={() => void refresh()}>Try again</Button></div>}

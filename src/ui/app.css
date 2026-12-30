@@ -27,10 +27,11 @@ section { margin: 0 0 32px; }
 ul { margin: 0; padding: 0; list-style: none; }
 .hide { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-.top nav { display: grid; grid-template-columns: repeat(4, 1fr); max-width: 520px; margin: 0 auto; padding: 6px 20px 0; }
-.top a { display: grid; place-items: center; min-height: 44px; padding: 0 4px; color: var(--soft); text-decoration: none; }
-.top a:first-child { justify-items: start; padding-left: 0; }
-.top a:last-child { justify-items: end; padding-right: 0; }
+.top nav { display: flex; justify-content: space-between; max-width: 520px; margin: 0 auto; padding: 6px 20px 0; }
+.top a { display: grid; align-content: center; min-width: 44px; min-height: 44px; color: var(--soft); text-decoration: none; }
+.top a:last-child { text-align: end; }
+/* Keeps room for the bold word, so the others stay where they are. */
+.top a::after { content: attr(data-name); height: 0; overflow: hidden; visibility: hidden; font-weight: 650; }
 .top a[aria-current] { color: var(--ink); font-weight: 650; }
 .top a:hover { color: var(--ink); }
 
@@ -126,7 +127,7 @@ small { flex: none; color: var(--soft); font-size: 15px; }
 
 dialog { width: min(460px, calc(100% - 24px)); max-height: calc(100dvh - 24px); overflow: auto; padding: 24px 20px; border: 1px solid var(--hair); border-radius: 12px; background: var(--desk); color: var(--ink); }
 dialog::backdrop { background: rgb(10 12 15 / .55); }
-dialog h2 { margin-bottom: 10px; font-size: 21px; line-height: 1.25; }
+dialog h2 { margin-bottom: 10px; font-size: 21px; line-height: 1.25; text-wrap: balance; }
 /* Three buttons are always one under the other. */
 dialog .acts:has(> :nth-child(3)) { flex-direction: column; align-items: stretch; }
 .versions { display: grid; gap: 28px; }

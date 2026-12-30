@@ -109,7 +109,7 @@ The app's own files are kept too, so it opens with the internet off.
 ## Left out on purpose
 
 - Accounts, a server, sync, tracking, AI
-- Points, levels, streaks and badges. A total that goes up and down grades the day, so every day now comes to the same total.
+- Points, levels, streaks and badges. A total that goes up and down grades the day, so every day comes to the same total.
 - Reminders. A static page can't send one reliably.
 - Goals, habits and emotions as pages of their own
 - Questions about drinking, drugs, money or health. People can still write what they want.
