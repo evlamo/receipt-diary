@@ -18,7 +18,7 @@ Each screen has one main button.
 
 | Screen | What it is for | Main button |
 |---|---|---|
-| Welcome | Says what this is, who can read it, and that it is a diary and not health help. Shows an example receipt. Seen once. | Start |
+| Welcome | Says what this is, who can read it, and that it is a diary and not health help. Shows an example receipt. Seen until the first questions are answered or skipped. | Start |
 | First questions | Two questions, one per screen | Skip, or Next once something is typed |
 | Today | The day, and what you wrote yesterday for today. Once the receipt is printed, it is shown here. | Check in, or Continue |
 | Check-in | One question per screen, four or five in all | Skip or Next, and Print receipt on the last one |
@@ -109,7 +109,7 @@ The app's own files are kept too, so it opens with the internet off.
 ## Left out on purpose
 
 - Accounts, a server, sync, tracking, AI
-- Points, levels, streaks and badges. The old version had points. A total that goes up and down grades the day, so every day now comes to the same total.
+- Points, levels, streaks and badges. A total that goes up and down grades the day, so every day now comes to the same total.
 - Reminders. A static page can't send one reliably.
 - Goals, habits and emotions as pages of their own
 - Questions about drinking, drugs, money or health. People can still write what they want.

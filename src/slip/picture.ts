@@ -18,7 +18,7 @@ const INNER = RIGHT - LEFT
 /** Dashes and gaps that fill the line exactly, so it ends on a whole dash. */
 const DASHES = 23
 const DASH = [(INNER / (DASHES * 1.6 - 0.6)), (INNER / (DASHES * 1.6 - 0.6)) * 0.6]
-const SIZE = { title: 128, center: 48, head: 48, text: 48, pair: 48, total: 88 } as const
+const SIZE = { title: 128, center: 48, head: 48, text: 48, pair: 48, why: 48, total: 88 } as const
 const font = (size: number) => `400 ${size}px "Share Tech Mono", ui-monospace, Menlo, monospace`
 
 /** Breaks a line at spaces, and inside a word only when the word alone is too long. */
@@ -57,13 +57,14 @@ function lay(c: CanvasRenderingContext2D, r: Receipt, paint: boolean): number {
         if (paint) { c.setLineDash(DASH); c.lineWidth = 5; c.beginPath(); c.moveTo(LEFT, y); c.lineTo(RIGHT, y); c.stroke() }
         y += 28
         break
-      case 'pair': case 'total': {
+      case 'pair': case 'why': case 'total': {
         if (all[i - 1]?.kind === 'center') y += 32
         const size = SIZE[row.kind]
+        const inset = row.kind === 'why' ? 48 : 0
         const [left, right] = row.kind === 'total' ? [row.left.toUpperCase(), row.right.toUpperCase()] : [row.left, row.right]
         c.font = font(size)
         put(right, RIGHT, 'right', y + size)
-        block(left, size, LEFT, INNER - c.measureText(right).width - 46, 'left')
+        block(left, size, LEFT + inset, INNER - inset - c.measureText(right).width - 46, 'left')
         break
       }
       case 'bars': {

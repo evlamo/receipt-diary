@@ -14,7 +14,7 @@ function Line({ row }: { row: Row }) {
   switch (row.kind) {
     case 'rule': return <hr />
     case 'bars': return <Bars day={row.day} />
-    case 'pair': case 'total': return <p className={row.kind}><span dir="auto">{row.left}</span> <span>{row.right}</span></p>
+    case 'pair': case 'total': case 'why': return <p className={row.kind}><span dir="auto">{row.left}</span> <span>{row.right}</span></p>
     case 'title': return <p className="title">{row.text}</p>
     default: return <p className={row.kind} dir="auto">{row.text}</p>
   }
