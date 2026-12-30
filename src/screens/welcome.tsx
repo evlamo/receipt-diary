@@ -17,7 +17,7 @@ export function Welcome() {
     <main id="main" className="welcome">
       <div>
         <h1>A receipt for your day</h1>
-        <p>A few short questions each evening, then your day as a till slip. Every day comes to the same total.</p>
+        <p>A short evening diary, printed like a store receipt. Good day or bad, the total is always one day.</p>
         <div className="acts"><Button look="main" onClick={() => go('/first/1')}>Start</Button></div>
         <ul className="plain">
           <li>Everything stays in this browser. Anyone who uses this browser can read it.</li>
@@ -26,7 +26,7 @@ export function Welcome() {
         </ul>
         <div className="again"><Restore look="quiet" /></div>
       </div>
-      <figure><Slip receipt={EXAMPLE} /><figcaption>An example</figcaption></figure>
+      <figure><figcaption>An example</figcaption><Slip receipt={EXAMPLE} /></figure>
     </main>
   )
 }

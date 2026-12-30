@@ -2,7 +2,7 @@
 
 What this version does, written before the code. If the code and this page disagree, one of them is a bug.
 
-Receipts is a page for the end of the day. You answer a few short questions, and you get the day as a till slip. Everything stays in your browser.
+Receipts is a page for the end of the day. You answer a few short questions, and you get the day printed like a store receipt. Everything stays in your browser.
 
 ## The rules above all others
 
@@ -18,11 +18,11 @@ Each screen has one main button.
 
 | Screen | What it is for | Main button |
 |---|---|---|
-| Welcome | Says what this is, that every day comes to the same total, who can read it, that clearing the browser deletes it, and that it is a diary and not health help. Shows an example receipt. Seen until the first questions are answered or skipped. | Start |
+| Welcome | Says that this is a diary, that the total is always one day, who can read it, that clearing the browser deletes it, and that it is a diary and not health help. Shows a receipt with "An example" above it. Seen until the first questions are answered or skipped. | Start |
 | First questions | Two questions, one per screen | Skip, or Next once something is typed |
 | Today | The day, and what you wrote yesterday for today. Once there is a receipt, it is shown here. | Check in, or Continue |
 | Check-in | One question per screen, four or five in all | Skip or Next, and Get receipt on the last one |
-| Receipt | One day as a till slip. Edit and delete are here too. An unfinished day shows Continue instead. | Save picture |
+| Receipt | One day, printed like a store receipt. Edit and delete are here too. An unfinished day shows Continue instead. | Save picture |
 | Edit | All of a day's answers on one page | Save changes |
 | Receipts | Every day you have, newest first, by month | none, the rows open |
 | Week | Monday to Sunday, only what the receipts say | none |

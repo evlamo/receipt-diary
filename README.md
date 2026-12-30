@@ -1,8 +1,8 @@
 # Receipts
 
-A few short questions at the end of the day, printed as a till slip. Everything stays in your browser.
+A few short questions at the end of the day, printed like a store receipt. Everything stays in your browser.
 
-<p align="center"><img src="docs/images/receipt.png" width="380" alt="A till slip with torn edges. Tuesday, December 29, 2026. Mood 4 out of 5, energy 2, focus 3, stress 2. Went well: long walk before work, soup came out right. Missed: expense report, why: put it off. Guitar: partly. A walk: yes. For tomorrow: expense report before ten. Total: 1 day. Nothing owed for this day. A barcode."></p>
+<p align="center"><img src="docs/images/receipt.png" width="380" alt="A store receipt with torn edges. Tuesday, December 29, 2026. Mood 4 out of 5, energy 2, focus 3, stress 2. Went well: long walk before work, soup came out right. Missed: expense report, why: put it off. Guitar: partly. A walk: yes. For tomorrow: expense report before ten. Total: 1 day. Nothing owed for this day. A barcode."></p>
 
 It is for people who want to end the day by looking at it for a minute, and don't want an account, a streak or a chart.
 

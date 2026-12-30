@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "A private end-of-day check-in that prints the day as a till slip. Everything stays in the browser.",
+  "description": "A private end-of-day check-in that prints the day like a store receipt. Everything stays in the browser.",
   "license": "MIT",
   "author": "Evan LaMontagne",
   "engines": {
