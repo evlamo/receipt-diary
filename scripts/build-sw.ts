@@ -5,7 +5,8 @@ import { gzipSync } from 'node:zlib'
 
 const files = readdirSync('dist', { recursive: true, withFileTypes: true })
   .filter((f) => f.isFile())
-  .map((f) => `${f.parentPath}/${f.name}`.replace(/^dist\//, ''))
+  // Windows puts a backslash between folders, and a web address never does.
+  .map((f) => `${f.parentPath}/${f.name}`.replaceAll('\\', '/').replace(/^dist\//, ''))
   .filter((f) => f !== 'sw.js' && f !== 'index.html')
   .sort()
 const hash = createHash('sha256')
