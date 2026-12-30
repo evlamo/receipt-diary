@@ -78,6 +78,21 @@ export const bands = (page: Page, png: Buffer) => page.evaluate(async (data) => 
   }
   return found
 }, png.toString('base64'))
+/** The strongest contrast within any one row of a picture, from 0 to 255. Words have a lot, bare paper has none. */
+export const contrast = (page: Page, png: Buffer) => page.evaluate(async (data) => {
+  const image = await createImageBitmap(new Blob([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))]))
+  const c = new OffscreenCanvas(image.width, image.height).getContext('2d')!
+  c.drawImage(image, 0, 0)
+  const { data: px, width } = c.getImageData(0, 0, image.width, image.height)
+  let most = 0
+  for (let row = 0; row < px.length; row += width * 4) {
+    let [low, high] = [255, 0]
+    for (let i = row; i < row + width * 4; i += 4) { low = Math.min(low, px[i]!); high = Math.max(high, px[i]!) }
+    most = Math.max(most, high - low)
+  }
+  return most
+}, png.toString('base64'))
+
 export const heading = (page: Page, name: string | RegExp) => expect(page.getByRole('heading', { level: 1, name })).toBeVisible()
 export const slip = (page: Page) => page.getByRole('article', { name: /^Receipt for/ })
 

@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { day, EVENING, expect, heading, onward, open, press, slip, sound, stored, test } from './help.ts'
+import { contrast, day, EVENING, expect, heading, onward, open, press, slip, sound, stored, test } from './help.ts'
 
 const at = (page: Page, when: string) => page.clock.setFixedTime(new Date(when))
 const wake = (page: Page) => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
@@ -129,6 +129,31 @@ test('Save picture, Edit and Delete are on the first screen, however long the re
   await Promise.all([page.waitForEvent('download'), press(page, 'Save picture')])
   const [note, now] = await Promise.all([page.getByText('Picture saved').boundingBox(), page.getByRole('button', { name: 'Save picture' }).boundingBox()])
   expect(note!.y + note!.height).toBeLessThanOrEqual(now!.y)
+})
+
+test('the buttons never cut a line of the receipt in half, and its end scrolls clear of them', async ({ page }) => {
+  test.setTimeout(90_000)
+  const usual = day('2026-12-29', { mood: 5, energy: 2, focus: 3, stress: 5, well: 'Long walk before work\nSoup came out right\nCalled my sister', missed: 'Laundry\nGroceries', why: 'too-much', tomorrow: 'Expense report before ten', things: [{ label: 'Guitar', answer: 'partly' }, { label: 'A walk', answer: 'yes' }] })
+  const long = day('2026-12-29', { well: Array.from({ length: 200 }, (_, i) => `Thing number ${i}`).join('\n') })
+  for (const [width, height] of [[390, 844], [320, 568], [1366, 860]] as const) for (const [name, record] of [['usual', usual], ['long', long]] as const) {
+    await page.setViewportSize({ width, height })
+    await open(page, [record], { name: 'Sam' })
+    const save = page.getByRole('button', { name: 'Save picture' })
+    await expect(save).toBeInViewport({ ratio: 1 })
+    const top = () => page.locator('.acts.bar').evaluate((e) => e.getBoundingClientRect().top)
+    const paper = (await slip(page).boundingBox())!
+    // The first view, and then on in small steps, so that lines of every size pass the edge.
+    for (let y = 0; y <= 60; y += 6) {
+      await page.evaluate((to) => scrollTo(0, to), y)
+      const clip = { x: paper.x + 20, y: Math.floor(await top()) - 12, width: paper.width - 40, height: 12 }
+      expect(await contrast(page, await page.screenshot({ clip })), `${name}, ${width} wide, scrolled by ${y}`).toBeLessThan(16)
+    }
+    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
+    const fade = await page.locator('.acts.bar').evaluate((e) => parseFloat(getComputedStyle(e, '::before').height) || 0)
+    const end = (await slip(page).boundingBox())!
+    expect(Math.round(end.y + end.height), `the end, ${name}, ${width} wide`).toBeLessThanOrEqual(Math.round(await top() - fade))
+    await expect(save).toBeInViewport({ ratio: 1 })
+  }
 })
 
 test('at 200 percent zoom on a phone the menu words stay apart, and nothing scrolls sideways', async ({ page }) => {
