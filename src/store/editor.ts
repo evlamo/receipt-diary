@@ -53,6 +53,13 @@ export class Editor<T extends Saved> {
         this.problem = null
         this.base = r.now
         this.draft = merge(r.now, sent, this.draft)
+        // An answer typed during this write may also have changed in the other tab.
+        // Don't use the unseen answer as permission to overwrite it on the next pass.
+        if ((Object.keys(sent) as (keyof T)[]).some(f => f !== 'question' && f !== 'printed' &&
+          !same(sent[f], r.now[f]) && !same(this.draft[f], r.now[f]))) {
+          this.problem = { kind: 'conflict', theirs: r.now }
+          return false
+        }
       } catch {
         this.problem = { kind: 'failed' }
         return false
@@ -87,7 +94,10 @@ export class Editor<T extends Saved> {
     if (this.problem?.kind === 'conflict') {
       const { theirs } = this.problem
       this.reviving = !theirs
-      if (theirs) this.draft = merge(theirs, this.base ?? this.blank, this.draft)
+      if (theirs) {
+        const replaced = 'printed' in this.draft && this.draft.printed && 'printed' in theirs && !theirs.printed
+        if (!replaced) this.draft = merge(theirs, this.base ?? this.blank, this.draft)
+      }
       else { this.expectDiary = false; this.keep() }
       this.base = theirs
       this.problem = null

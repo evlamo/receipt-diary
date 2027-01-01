@@ -1,7 +1,7 @@
 import { useEffect, useReducer, useRef, useState, type ReactNode } from 'react'
 import { receiptOf } from '../rules/receipt.ts'
-import type { DayRecord } from '../rules/record.ts'
-import type { Saved } from '../store/db.ts'
+import { same, type DayRecord } from '../rules/record.ts'
+import { readAll, type Saved } from '../store/db.ts'
 import { Editor } from '../store/editor.ts'
 import { Slip } from '../slip/slip.tsx'
 import { Button, Dialog } from './bits.tsx'
@@ -86,8 +86,21 @@ export function useEditor<T extends Saved>(blank: T, stored: T | null, { auto, h
     await saved()
     if (!editor.pending && editor.onChange === draw) settled(kept)
   }
-  const theirs = () => {
-    const deleted = editor.problem?.kind === 'conflict' && !editor.problem.theirs
+  const theirs = async () => {
+    const choice = editor.problem
+    if (choice?.kind !== 'conflict') return
+    // Don't discard our draft for a copy that has itself gone away.
+    try {
+      const records = await readAll()
+      if (editor.problem !== choice || editor.onChange !== draw) return
+      const current = 'day' in editor.draft ? records.days[editor.draft.day] ?? null : records.me
+      if (!same(current, choice.theirs)) {
+        editor.problem = { kind: 'conflict', theirs: current as T | null }
+        draw()
+        return
+      }
+    } catch { await refresh(); return }
+    const deleted = !choice.theirs
     calm()
     editor.takeTheirs()
     void refresh()
@@ -96,7 +109,7 @@ export function useEditor<T extends Saved>(blank: T, stored: T | null, { auto, h
   }
   const dialogs = (
     <>
-      <Trouble editor={editor} again={() => void save()} mine={() => void mine()} theirs={theirs} />
+      <Trouble editor={editor} again={() => void save()} mine={() => void mine()} theirs={() => void theirs()} />
       {leaving !== null && editor.problem?.kind !== 'conflict' && (
         <Dialog title="Leave without saving?" onClose={() => setLeaving(null)}>
           <p>Your changes on this page are not saved.</p>
@@ -130,7 +143,7 @@ function Trouble<T extends Saved>({ editor, again, mine, theirs }: { editor: Edi
   }
   return (
     <Dialog title="This was changed in another tab" onClose={stay}>
-      <p>Nothing has been replaced yet. Which one do you want to keep?</p>
+      <p>Which version do you want to keep?</p>
       <div className="versions">
         <Version title="This tab" act="Keep this tab’s" onPick={mine}><Show record={editor.draft} /></Version>
         <Version title="The other tab" act="Keep the other tab’s" onPick={theirs}><Show record={p.theirs} /></Version>

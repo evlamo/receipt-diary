@@ -38,6 +38,33 @@ test('what is typed during a save is saved by the next one', async () => {
   expect(await stored()).toMatchObject({ well: 'One two', focus: 2 })
 })
 
+test('typing during a save cannot replace an unseen change to that answer', async () => {
+  const original = day({ well: 'One' })
+  await put(original)
+  const late = new Editor(blankDay(DAY), original)
+  await new Editor(blankDay(DAY), original).set({ well: 'Other tab' }).save()
+  const writing = late.set({ mood: 4 }).save()
+  late.set({ well: 'My tab' })
+  expect(await writing).toBe(false)
+  expect(late.draft.well).toBe('My tab')
+  expect(late.problem).toMatchObject({ kind: 'conflict', theirs: { well: 'Other tab' } })
+  expect(await stored()).toMatchObject({ well: 'Other tab', mood: 4 })
+  expect(await late.keepMine()).toBe(true)
+  expect(await stored()).toMatchObject({ well: 'My tab', mood: 4 })
+})
+
+test('saving a deleted day again must not silently overwrite a restored copy', async () => {
+  const old = day({ well: 'One', missed: 'Bring this back' })
+  const e = new Editor(blankDay(DAY), old)
+  e.sync(null)
+  await put(day({ well: 'Other' }))
+  expect(await e.keepMine()).toBe(false)
+  expect(await stored()).toEqual(day({ well: 'Other' }))
+  expect(e.draft).toEqual(old)
+  expect(await e.keepMine()).toBe(true)
+  expect(await stored()).toMatchObject(old)
+})
+
 test('two tabs answering different questions both count', async () => {
   await put(day({ mood: 3 }))
   const [a, b] = [new Editor(blankDay(DAY), (await stored())!), new Editor(blankDay(DAY), (await stored())!)]
