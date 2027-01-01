@@ -17,6 +17,7 @@ export function Button({ look = 'plain', className = '', ...rest }: ButtonHTMLAt
 
 /** A question over the page. Escape, and the first button, both mean "leave it as it is". */
 export function Dialog({ title, children, onClose }: { title: string; children: ReactNode; onClose: () => void }) {
+  const titleId = useId()
   const box = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const d = box.current!
@@ -25,8 +26,8 @@ export function Dialog({ title, children, onClose }: { title: string; children: 
   }, [])
   return (
     // Chrome closes it at the second Escape in a row without asking, so then it is opened again.
-    <dialog ref={box} aria-labelledby="dialog-title" onCancel={(e) => { e.preventDefault(); onClose() }} onClose={() => { if (box.current?.isConnected && !box.current.open) box.current.showModal() }}>
-      <h2 id="dialog-title">{title}</h2>
+    <dialog ref={box} aria-labelledby={titleId} onCancel={(e) => { e.preventDefault(); onClose() }} onClose={() => { if (box.current?.isConnected && !box.current.open) box.current.showModal() }}>
+      <h2 id={titleId}>{title}</h2>
       {children}
     </dialog>
   )
@@ -57,7 +58,7 @@ export function Pick<T extends string | number>({ label, hint, options, value, o
 interface Box { label: string; hidden?: boolean; value: string; onText: (v: string) => void; max: number; focus?: boolean; then?: string }
 
 /** A labelled box. It never cuts a text: past `max` it says by how much, and the screen does not go on. */
-function Field({ label, hidden, value, max, then = 'All of it is kept. Make it shorter to go on.', children }: Box & { children: (tie: { 'aria-invalid'?: true; 'aria-describedby'?: string }) => ReactNode }) {
+function Field({ label, hidden, value, max, then = 'All of it is in the box. Make it shorter to go on.', children }: Box & { children: (tie: { 'aria-invalid'?: true; 'aria-describedby'?: string }) => ReactNode }) {
   const id = useId()
   const over = value.length - max
   return (

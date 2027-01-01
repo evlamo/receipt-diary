@@ -41,13 +41,20 @@ export type Outcome<T> = { ok: true; now: T } | { ok: false; theirs: T | null }
  * `seen` is the record as this tab last knew it, or null if it knew of none. If another tab changed one of those
  * same fields since, or deleted the record, nothing is written and the stored record comes back instead.
  */
-export async function change<T extends Saved>(next: T, seen: T | null): Promise<Outcome<T>> {
+export async function change<T extends Saved>(next: T, seen: T | null, expectDiary = false, reviving = false): Promise<Outcome<T>> {
   const table = isDayRecord(next) ? 'days' : 'me'
   const key = isDayRecord(next) ? next.day : next.key
   const blank = (isDayRecord(next) ? blankDay(next.day) : blankMe()) as T
-  const t = (await db()).transaction(table, 'readwrite')
-  const stored = (await t.store.get(key)) as T | undefined
-  if (!stored && seen) { await t.done; return { ok: false, theirs: null } }
+  const t = (await db()).transaction(['days', 'me'], 'readwrite')
+  const store = t.objectStore(table)
+  const stored = (await store.get(key)) as T | undefined
+  // Even a brand new draft must stop if the entire diary disappeared before its first write.
+  if (!stored && (seen || (expectDiary && !await t.objectStore('me').count() && !await t.objectStore('days').count()))) {
+    await t.done; return { ok: false, theirs: null }
+  }
+  if (stored && (reviving || (seen && isDayRecord(seen) && isDayRecord(stored) && seen.printed && !stored.printed))) {
+    await t.done; return { ok: false, theirs: stored }
+  }
 
   const was: T = seen ?? blank
   const is: T = stored ?? blank
@@ -56,11 +63,11 @@ export async function change<T extends Saved>(next: T, seen: T | null): Promise<
     if (same(next[f], was[f]) || same(next[f], is[f])) continue
     // The first printing counts, whichever tab it was in.
     if (f === 'printed' && is[f]) continue
-    if (!same(was[f], is[f])) { await t.done; return { ok: false, theirs: is } }
+    if (f !== 'question' && !same(was[f], is[f])) { await t.done; return { ok: false, theirs: is } }
     now[f] = next[f]
   }
-  await t.store.put(now as never)
-  await t.done
+  if (isDayRecord(now) && now.printed) delete now.question
+  await Promise.all([store.put(now as never), t.done])
   return { ok: true, now }
 }
 

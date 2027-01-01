@@ -23,7 +23,12 @@ export async function refresh(): Promise<void> {
   const mine = ++asked
   try {
     const all = await readAll()
-    if (mine === asked) set({ all, now: new Date(), blocked: false })
+    if (mine !== asked) return
+    const before = state.all
+    set({ all, now: new Date(), blocked: false })
+    if (before && (before.me || Object.keys(before.days).length) && !all.me && !Object.keys(all.days).length) {
+      say('This diary is now empty in this browser.')
+    }
   } catch {
     if (mine === asked) set({ all: state.all ?? { me: null, days: {} }, now: new Date(), blocked: true })
   }
@@ -34,7 +39,7 @@ channel?.addEventListener('message', () => void refresh())
 
 /** Call after every write: this tab reads it back, and the others are told. */
 export async function saved(): Promise<void> {
-  channel?.postMessage('changed')
+  try { channel?.postMessage('changed') } catch { /* The write already committed. */ }
   await refresh()
 }
 

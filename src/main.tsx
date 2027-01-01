@@ -26,7 +26,8 @@ function screen(path: string, app: ReturnType<typeof useApp>): ReactNode {
   const [, name, a, b] = path.split('/')
   if (name === 'first') return <First key="first" step={a === '2' ? 2 : 1} />
   if (name === 'settings') return <Settings />
-  if (!me && !Object.keys(days).length) return <Welcome />
+  // An open form owns its draft even if the very last stored record goes away.
+  if (!me && !Object.keys(days).length && name !== 'edit' && name !== 'check-in') return <Welcome />
   if (!name) return <Today />
   if (name === 'receipts') return <Receipts />
   if (name === 'week') return <Week start={a} />
@@ -42,7 +43,8 @@ function screen(path: string, app: ReturnType<typeof useApp>): ReactNode {
 /** Decided once, when the screen opens. After that a check-in keeps its day while the clock moves on, or while another tab prints or deletes it. */
 function Opened({ day, step }: { day: string; step: number }) {
   const { all, now } = useApp()
-  const first = useRef(all!.days[day]?.printed ? `/receipt/${day}` : allowed(day, day in all!.days, now) ? null : '/')
+  const started = all!.me || Object.keys(all!.days).length
+  const first = useRef(all!.days[day]?.printed ? `/receipt/${day}` : started && allowed(day, day in all!.days, now) ? null : '/')
   return first.current === null ? <CheckIn day={day} step={step} /> : <Go to={first.current} />
 }
 function Edited({ day }: { day: string }) {
@@ -73,7 +75,7 @@ function App() {
           <nav aria-label="Pages">{PAGES.map(([to, name]) => <Link key={to} to={to} data-name={name} aria-current={page === to ? 'page' : undefined}>{name}</Link>)}</nav>
         </header>
       )}
-      {app.blocked && <div className="alarm" role="alert"><p><b>This browser won’t let Receipts save.</b> A private window is a common reason. Nothing you write here will be kept.</p><Button onClick={() => void refresh()}>Try again</Button></div>}
+      {app.blocked && <div className="alarm" role="alert"><p><b>Couldn’t read this diary.</b> Copy any unsaved words before closing the page.</p><Button onClick={() => void refresh()}>Try again</Button></div>}
       {app.update && !bare && <div className="alarm calm" role="status"><p>A new version is ready.</p><Button onClick={app.update}>Reload</Button></div>}
       {app.all && screen(path, app)}
       <div className="toast" role="status">{app.note && <p>{app.note}</p>}</div>
@@ -86,7 +88,7 @@ class Safe extends Component<{ children: ReactNode }, { broke: boolean }> {
   static getDerivedStateFromError() { return { broke: true } }
   override render() {
     if (!this.state.broke) return this.props.children
-    return <main id="main"><h1>This screen stopped working</h1><p>What you saved is still in this browser.</p><div className="acts"><Button look="main" onClick={() => { location.hash = '/'; location.reload() }}>Reload</Button></div></main>
+    return <main id="main"><h1>This screen stopped working</h1><p>Reload to check what was saved.</p><div className="acts"><Button look="main" onClick={() => { location.hash = '/'; location.reload() }}>Reload</Button></div></main>
   }
 }
 
