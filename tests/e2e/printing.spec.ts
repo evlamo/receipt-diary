@@ -172,6 +172,21 @@ for (const [at, goOn, start] of [['03:59', 'Wednesday', 'Tuesday'], ['04:00', 'T
   })
 }
 
+test('when the copies converge, the other button keeps the words shown under it', async ({ page, context }) => {
+  await open(page, [day(date)], { path: `/edit/${date}` })
+  const b = await context.newPage()
+  await b.goto('./')
+  await page.getByLabel('What went well?').fill('Here')
+  await store(b, day(date, { well: 'There' }))
+  await press(page, 'Save changes')
+  await expect(page.getByRole('dialog')).toContainText('There')
+  await store(b, day(date, { well: 'Here' }))
+  await press(page, 'Keep the other tab’s')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.getByLabel('What went well?')).toHaveValue('There')
+  expect((await stored(b))[date]?.well).toBe('There')
+})
+
 test('an old long answer stays intact when another answer is edited', async ({ page }) => {
   await open(page, [day(date, { tomorrow: long })], { path: `/edit/${date}` })
   await expect(page.getByText(/leave it as it is/)).toBeVisible()

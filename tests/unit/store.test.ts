@@ -90,7 +90,7 @@ test('two tabs changing the same answer: nothing is replaced until the person pi
   expect((await stored())!.well).toBe('Walk, then rain, then sun')
 
   expect(await a.set({ well: 'Third' }).save()).toBe(false)
-  a.takeTheirs()
+  expect(await a.takeTheirs()).toBe(true)
   expect(a.draft.well).toBe('Walk, then rain, then sun')
   expect(a.dirty).toBe(false)
 })

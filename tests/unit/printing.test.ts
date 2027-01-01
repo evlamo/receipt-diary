@@ -81,9 +81,23 @@ for (const pick of ['mine', 'theirs']) test(`a moved bookmark alone does not rep
   await other.save()
   expect(await mine.save()).toBe(false)
   await other.set({ question: 'tomorrow' }).save()
-  expect(pick === 'mine' ? await mine.keepMine() : mine.takeTheirs(await read())).toBe(true)
+  expect(pick === 'mine' ? await mine.keepMine() : await mine.takeTheirs(await read())).toBe(true)
   expect(mine.draft.well).toBe(pick === 'mine' ? 'Here' : 'There')
   expect(await read()).toEqual(mine.draft)
+})
+
+test('choosing the other preview still means its shown words when the two copies now match', async () => {
+  await change({ ...first, printed }, null)
+  const receipt = await read()
+  const a = edit(receipt).set({ well: 'Here' })
+  const b = edit(receipt).set({ well: 'There' })
+  await b.save()
+  expect(await a.save()).toBe(false)
+  const shown = await read()
+  await b.set({ well: 'Here' }).save()
+  expect(await a.takeTheirs(await read())).toBe(true)
+  expect(await read()).toEqual(shown)
+  expect(a.draft).toEqual(shown)
 })
 
 test('a print reply does not turn a check-in into Edit, even after the save finishes', async () => {

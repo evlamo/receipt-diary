@@ -105,10 +105,10 @@ export function useEditor<T extends Saved>(blank: T, stored: T | null, { auto, h
       const records = await readAll()
       if (editor.problem !== choice || editor.onChange !== draw) return
       const current = 'day' in editor.draft ? records.days[editor.draft.day] ?? null : records.me
-      if (!editor.takeTheirs(current as T | null)) return
+      if (!(await editor.takeTheirs(current as T | null))) return
     } catch { await refresh(); return }
     calm()
-    void refresh()
+    await saved()
     if (!choice.theirs) go('/', { replace: true, force: true })
     else settled(() => {})
   }

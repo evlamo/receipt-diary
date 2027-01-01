@@ -28,7 +28,7 @@ The limits are in `LIMITS` in `src/rules/record.ts`. No box has a `maxlength`, b
 
 A new print and each receipt added or replaced by restore get a random local `receiptId`. An ordinary edit keeps it. Older receipts without it still open and can be edited in place. The page compares both the ID and the local minute, so an older receipt differs from a new one even with the same time. Backups leave the ID out. The restore comparison ignores it, but the check for changes since a restore or wipe preview includes it.
 
-Picking this tab replaces the whole other version, including the print time. If only the other version is printed, this tab uses that time. Each choice rechecks storage. A moved bookmark doesn't require another choice, nor does finding the same answers and time as this tab's preview. A different answer still does. A wipe must not close a form holding unsaved words.
+Picking either preview keeps its answers and print time together. If this tab has a draft and the other has a receipt, the draft takes that receipt's time. Each choice rechecks storage. A moved bookmark doesn't require another choice. If the other tab now matches this one on the same draft or receipt, either button still means the words shown under it. A third version can require another choice. A wipe must not close a form holding unsaved words.
 
 The transaction checks the completed record against the text limits. If another tab added an overlong answer to a draft, the result stays a draft. If a receipt already exists, a new overlong answer stays on screen instead. An old overlong answer can stay unchanged on its receipt, so edits elsewhere don't cost the person any words.
 

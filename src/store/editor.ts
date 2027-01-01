@@ -141,10 +141,18 @@ export class Editor<T extends Saved> {
     return this.save()
   }
 
-  takeTheirs(current?: T | null): boolean {
+  async takeTheirs(current?: T | null): Promise<boolean> {
     if (this.problem?.kind !== 'conflict') return false
-    const latest = current === undefined ? this.problem.theirs : current
-    if (!looksSame(latest, this.problem.theirs) && !looksSame(latest, this.mine)) {
+    const shown = this.problem.theirs
+    const latest = current === undefined ? shown : current
+    if (!looksSame(latest, shown)) {
+      // The other tab may have changed its words to ours. Both versions
+      // were shown, but the person picked its earlier words, not ours.
+      if (shown && latest && looksSame(latest, this.mine) && ('key' in shown || samePrinting(shown, latest))) {
+        this.draft = shown
+        this.problem = { kind: 'conflict', theirs: latest }
+        return this.keepMine()
+      }
       this.problem = { kind: 'conflict', theirs: latest }
       this.onChange()
       return false

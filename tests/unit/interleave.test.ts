@@ -97,10 +97,9 @@ async function schedule(seed: number, log: string[]) {
       } else {
         log.push(`${which} theirs`)
         const preview = e.problem.theirs
-        const equal = JSON.stringify(shown(e.mine)) === JSON.stringify(shown(stored))
-        e.takeTheirs(stored)
+        await e.takeTheirs(stored)
         if (!e.problem) {
-          picked = equal ? stored : preview
+          picked = preview
           if (!stored) tabs[which] = open()
           tab.words = {}
         }
