@@ -58,7 +58,7 @@ If you know [the file format](reference.md#backup-and-restore), make separate co
 
 The page uses your device's clock and time zone, and until 4:00 it still means the evening before. Check the clock. A receipt can't be moved to another day.
 
-If it asks **Which day is this check-in for?**, you came back to an unfinished check-in from an earlier day. Nothing is moved or deleted, whichever day you pick.
+If the page asks **Which day is this check-in for?**, the unfinished date can be earlier or later than the main date. Between midnight and 4:00 on Wednesday, for example, **Go on with Wednesday** keeps that check-in open. **Start Tuesday** opens the evening before. After 4:00 you might instead go on with Tuesday or start Wednesday. Neither choice moves or deletes your answers.
 
 ## Save picture does nothing
 
