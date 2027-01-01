@@ -115,7 +115,7 @@ export function CheckIn({ day, step }: { day: string; step: number }) {
       </form>
       {dialogs}
       {which.asking && written && !editor.problem && (
-        <Dialog title="Which day is this check-in for?" onClose={() => {}}>
+        <Dialog title="Which day is this check-in for?" sudden onClose={() => {}}>
           <p>Whichever day you pick, your answers stay on <span className="date">{longDay(day, today)}.</span></p>
           <div className="acts">
             <Button onClick={which.keep}>Go on with <span className="date">{longDay(day, today)}</span></Button>

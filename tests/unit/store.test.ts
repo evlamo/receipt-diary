@@ -188,6 +188,30 @@ test('a stale wipe and a stale addition both wait, even for an unrelated change'
   expect(Object.values((await readAll()).days)).toEqual([day({ well: 'New words' })])
 })
 
+test('the version picked is kept whole, also where only the other tab changed an answer', async () => {
+  const first = day({ well: 'old', missed: 'Expense report', printed: '2026-12-29T21:41' })
+  for (const missed of ['Other missed', '']) {
+    await wipe(); await put(first)
+    const mine = new Editor(blankDay(DAY), first).set({ well: 'This well' })
+    await new Editor(blankDay(DAY), first).set({ well: 'Other well', missed }).save()
+    expect(await mine.save()).toBe(false)
+    const shown = mine.draft
+    expect(await mine.keepMine()).toBe(true)
+    expect(await stored()).toEqual(shown)
+    expect(shown).toMatchObject({ well: 'This well', missed: 'Expense report' })
+  }
+})
+
+test('a check-in kept over a receipt printed in the other tab stays printed', async () => {
+  const first = day({ well: 'old' })
+  await put(first)
+  const mine = new Editor(blankDay(DAY), first).set({ well: 'This well' })
+  await new Editor(blankDay(DAY), first).set({ well: 'Other well', missed: 'Other missed', printed: '2026-12-29T21:41' }).save()
+  expect(await mine.save()).toBe(false)
+  expect(await mine.keepMine()).toBe(true)
+  expect(await stored()).toMatchObject({ well: 'This well', missed: '', printed: '2026-12-29T21:41' })
+})
+
 // Backup
 
 const me = (c: Partial<Me> = {}): Me => ({ ...blankMe(), ...c })

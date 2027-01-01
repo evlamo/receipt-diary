@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type MouseEvent } from 'react'
 import { calendarDay, choices, longDay, shift, weekday } from '../rules/day.ts'
 import { ASK, firstOpen, thingsFor } from '../rules/questions.ts'
 import { receiptOf } from '../rules/receipt.ts'
@@ -89,6 +89,18 @@ export function Today() {
     const current = choices(get().now).day
     if (!all!.days[current]) go(`/check-in/${current}/1`)
   }
+  // The same for the link. On a page left open overnight, "yesterday" is the evening it still shows.
+  const checkOther = (e: MouseEvent) => {
+    if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+    e.preventDefault()
+    tick()
+    const current = choices(get().now)
+    const meant = late || current.late ? other : current.other
+    const saved = all!.days[meant]
+    if (meant !== current.day && meant !== current.other) return
+    if (!saved) go(`/check-in/${meant}/1`)
+    else if (!saved.printed) go(resume(saved))
+  }
   const record = all!.days[day]
   const note = all!.days[shift(day, -1)]?.tomorrow.trim()
   const second = all!.days[other]
@@ -102,7 +114,7 @@ export function Today() {
       <h1 className={record?.printed ? 'hide' : ''}>{tied(day, now)}</h1>
       {!record?.printed && note && <p className="note"><span>From the night before</span><q dir="auto">{note}</q></p>}
       {record ? <DayView key={day} record={record} /> : <div className="acts"><Button look="main" onClick={checkIn}>Check in</Button></div>}
-      {offer && <p className="other"><Link to={second ? resume(second) : `/check-in/${other}/1`}>{second ? 'Continue' : 'Check in for'} {late ? weekday(other) : 'yesterday'}</Link>{older && <small>Older days can’t be added.</small>}</p>}
+      {offer && <p className="other"><Link to={second ? resume(second) : `/check-in/${other}/1`} onClick={checkOther}>{second ? 'Continue' : 'Check in for'} {late ? weekday(other) : 'yesterday'}</Link>{older && <small>Older days can’t be added.</small>}</p>}
     </main>
   )
 }

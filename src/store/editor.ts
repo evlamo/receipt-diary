@@ -95,8 +95,9 @@ export class Editor<T extends Saved> {
       const { theirs } = this.problem
       this.reviving = !theirs
       if (theirs) {
-        const replaced = 'printed' in this.draft && this.draft.printed && 'printed' in theirs && !theirs.printed
-        if (!replaced) this.draft = merge(theirs, this.base ?? this.blank, this.draft)
+        // The whole version on screen, also where only the other tab changed an answer.
+        // A receipt printed there stays printed.
+        if ('printed' in this.draft && 'printed' in theirs && !this.draft.printed) this.draft = { ...this.draft, printed: theirs.printed }
       }
       else { this.expectDiary = false; this.keep() }
       this.base = theirs

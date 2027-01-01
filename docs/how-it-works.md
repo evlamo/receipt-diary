@@ -24,7 +24,7 @@ The limits are in `LIMITS` in `src/rules/record.ts`. No box has a `maxlength`, b
 
 `Editor` in `src/store/editor.ts` holds two versions of a record: the one on the screen, and the one this tab last knew to be saved. `change` in `src/store/db.ts` gets both. In one database transaction it reads what is stored and writes only the fields that differ.
 
-If another tab changed one of those same fields since, nothing is written. The person sees both versions and picks. If different fields changed, both changes are kept. Deletion blocks writes until the person chooses. A wipe must not unmount the editor while it holds unsaved text.
+If another tab changed one of those same fields since, nothing is written. The person sees both versions and picks. The one picked is kept whole, as shown, and the other goes away. If only different fields changed, nobody is asked and both changes are kept. Deletion blocks writes until the person chooses. A wipe must not unmount the editor while it holds unsaved text.
 
 Restore and Delete everything compare the whole preview snapshot inside the write transaction. The optional `question` in an unfinished day is a bookmark, not an answer.
 

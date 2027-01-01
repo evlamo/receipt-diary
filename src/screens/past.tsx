@@ -6,7 +6,7 @@ import { Link } from '../ui/bits.tsx'
 import { useApp } from '../ui/state.ts'
 
 /** The first thing written that day, to know it by. */
-const glimpse = (d: DayRecord) => (d.printed ? ([d.well, d.missed, d.tomorrow].flatMap(lines)[0] ?? 'No words') : 'Not finished')
+const glimpse = (d: DayRecord) => (d.printed ? ([d.well, d.missed, d.tomorrow].flatMap(lines)[0] ?? <em>No words</em>) : <em>Not finished</em>)
 
 export function Receipts() {
   const { all, now } = useApp()
@@ -65,7 +65,7 @@ export function Week({ start }: { start: string | undefined }) {
       {quotes('Missed', w.missed)}
       {w.why.length > 0 && <section><h2>Why</h2><ul className="quotes">{w.why.map((y) => <li key={y.label}><span>{y.label}</span> <small>{times(y.times)}</small></li>)}</ul></section>}
       {w.things.map((t) => (
-        <section key={t.label}><h2 dir="auto">{t.label}</h2><p>{([['Yes', t.yes], ['Partly', t.partly], ['Not today', t.no]] as const).filter(([, n]) => n).map(([l, n], i) => `${i ? l.toLowerCase() : l} ${times(n)}`).join(', ')}</p></section>
+        <section key={t.label}><h2 dir="auto">{t.label}</h2><p>{([['Yes', t.yes], ['Partly', t.partly], ['Not today', t.no]] as const).filter(([, n]) => n).map(([l, n]) => `${l}: ${n === 1 ? '1 day' : `${n} days`}`).join('. ')}</p></section>
       ))}
     </main>
   )

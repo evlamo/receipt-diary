@@ -16,6 +16,10 @@ for (const written of [false, true]) test(`a reload across four after only fifte
   await page.reload()
   if (written) {
     await expect(page.getByRole('dialog', { name: 'Which day is this check-in for?' })).toBeVisible()
+    // Somebody may still be typing. A space must not pick a day.
+    await page.keyboard.press('Space')
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('dialog', { name: 'Which day is this check-in for?' })).toBeVisible()
     expect(await stored(page)).toEqual({ [date]: expect.objectContaining({ well: 'Tuesday words' }) })
   } else {
     await heading(page, 'Wednesday, December 30')
@@ -96,3 +100,30 @@ for (const [step, label] of [[2, 'What went well?'], [3, 'What got missed?']] as
     await expect.poll(async () => (await stored(page))[date]?.[step === 2 ? 'well' : 'missed'] === text).toBe(true)
   })
 }
+
+test('Keep this tab’s keeps every answer it shows', async ({ page, context }) => {
+  const path = `/edit/${date}`
+  await open(page, [day(date, { well: 'old', missed: 'Expense report' })], { path })
+  await page.getByLabel('What went well?').fill('This well')
+  const other = await context.newPage()
+  await other.goto(`./#${path}`)
+  await other.getByLabel('What went well?').fill('Other well')
+  await other.getByLabel('What got missed?').fill('Other missed')
+  await press(other, 'Save changes')
+  await expect(slip(other)).toContainText('Other missed')
+  await press(page, 'Save changes')
+  await expect(page.getByRole('dialog')).toContainText('The other one goes away.')
+  await press(page, 'Keep this tab’s')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(slip(page)).toContainText('Expense report')
+  expect((await stored(page))[date]).toMatchObject({ well: 'This well', missed: 'Expense report' })
+})
+
+test('a page left open overnight starts yesterday, not the day before it', async ({ page }) => {
+  await open(page, [], { at: '2026-12-29T22:00:00-05:00' })
+  await expect(page.getByRole('link', { name: 'Check in for yesterday' })).toBeVisible()
+  await page.clock.setFixedTime(new Date('2026-12-30T10:00:00-05:00'))
+  await page.getByRole('link', { name: 'Check in for yesterday' }).click()
+  await heading(page, 'How was the day?')
+  await expect(page.locator('.where span').first()).toHaveText('Tuesday, December 29')
+})

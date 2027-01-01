@@ -20,18 +20,20 @@ export function FileNote({ message }: { message: string }) {
   return <p role="status">{message.split('\n').map((line, i) => <Fragment key={i}>{i > 0 && <br />}{line}</Fragment>)}</p>
 }
 
-/** A question over the page. Escape, and the first button, both mean "leave it as it is". */
-export function Dialog({ title, children, onClose }: { title: string; children: ReactNode; onClose: () => void }) {
+/** A question over the page. Escape, and the first button, both mean "leave it as it is".
+ *  `sudden` is for one that can appear while somebody types: no button has the keys yet. */
+export function Dialog({ title, children, onClose, sudden }: { title: string; children: ReactNode; onClose: () => void; sudden?: boolean }) {
   const titleId = useId()
   const box = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const d = box.current!
     d.showModal()
+    if (sudden) d.focus()
     return () => d.close()
-  }, [])
+  }, [sudden])
   return (
     // Chrome closes it at the second Escape in a row without asking, so then it is opened again.
-    <dialog ref={box} aria-labelledby={titleId} onCancel={(e) => { e.preventDefault(); onClose() }} onClose={() => { if (box.current?.isConnected && !box.current.open) box.current.showModal() }}>
+    <dialog ref={box} tabIndex={-1} aria-labelledby={titleId} onCancel={(e) => { e.preventDefault(); onClose() }} onClose={() => { if (box.current?.isConnected && !box.current.open) box.current.showModal() }}>
       <h2 id={titleId}>{title}</h2>
       {children}
     </dialog>

@@ -46,7 +46,7 @@ Nothing is changed when a file is refused.
 Spaces at either end don't make two names different. Changing **Settings** or picking a different answer won't rename an old entry.
 
 - To keep every answer, work on a **copy** of the downloaded file in a plain text editor on your device. Find the date under `days`, then `things` for that day. Change only the empty or repeated `label` to a distinct name of up to 40 characters, such as `Clay 2`. Leave `answer` alone. Blank slots under `me` are fine.
-- If you don't need that answer, open the receipt, press **Edit**, then press the selected answer again to clear it. For a duplicate, clear just the one you don't want. Press **Save changes** and make another backup.
+- If you don't need that answer, open the receipt, press **Edit**, then press the selected answer again to clear it. For a duplicate, clear just the one you don't want. If the two names are exactly equal, this clears both answers, so use the first way to keep one. Press **Save changes** and make another backup.
 
 Try the new file with **Restore a backup**. Check the preview. **Cancel** leaves the diary alone. To put a corrected file back over the original, check every date and the settings first. **Replace with the backup** replaces all differences, not just that name.
 

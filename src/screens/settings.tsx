@@ -54,6 +54,7 @@ export function Settings() {
           <legend>Ask me each night about</legend>
           {draft.things.map((t, i) => <Line key={i} label={`Thing ${i + 1}`} hidden value={t} max={LIMITS.thing} then={SHORTER} onText={(v) => set({ things: draft.things.with(i, v) })} />)}
         </fieldset>
+        <p className="hint">Changes here save by themselves.</p>
       </section>}
       {dialogs}
       <section>
@@ -77,9 +78,9 @@ export function Settings() {
       {deleting && (
         <Dialog title="Delete everything?" onClose={() => setDeleting(null)}>
           <p>{countAtOpen ? `${count(countAtOpen)} and your settings` : 'Your settings'} will be gone from this browser. This can’t be undone.</p>
-          <p>Receipts can’t check whether you have a backup. Open the file first to check your entries.</p>
+          <p>Receipts can’t check whether you have a backup. Open your backup file first and look for your entries.</p>
           {message && <FileNote message={message} />}
-          <div className="acts"><Button look="main" onClick={() => setDeleting(null)}>Keep it</Button><Button onClick={async () => report(await backup())}>Save a backup first</Button><Button look="danger" onClick={() => void destroy()}>Delete everything</Button></div>
+          <div className="acts"><Button look="main" onClick={() => setDeleting(null)}>Keep everything</Button><Button onClick={async () => report(await backup())}>Save a backup first</Button><Button look="danger" onClick={() => void destroy()}>Delete everything</Button></div>
         </Dialog>
       )}
     </main>

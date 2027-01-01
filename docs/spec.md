@@ -70,7 +70,7 @@ Delete everything names the count and offers a backup. Ask the person to open it
 ## Two tabs, and the back button
 
 - Read again after another tab signals a change or the browser brings the page back.
-- Merge independent fields. Show both versions of competing answers. A deletion stops an open day from saving until the person chooses. Keep unsaved words visible even after Delete everything.
+- Merge independent fields without a question. Show both versions of competing answers, and keep the picked one whole. A deletion stops an open day from saving until the person chooses. Keep unsaved words visible even after Delete everything.
 - If a write fails, keep the text on screen and offer another try.
 
 ## Left out on purpose
