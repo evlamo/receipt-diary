@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type MouseEvent, type ReactNode } from 'react'
+import { Fragment, useEffect, useId, useRef, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type MouseEvent, type ReactNode } from 'react'
 import { go } from './router.ts'
 
 export function Link({ to, ...rest }: AnchorHTMLAttributes<HTMLAnchorElement> & { to: string }) {
@@ -13,6 +13,11 @@ export function Link({ to, ...rest }: AnchorHTMLAttributes<HTMLAnchorElement> & 
 type Look = 'main' | 'plain' | 'quiet' | 'danger'
 export function Button({ look = 'plain', className = '', ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { look?: Look }) {
   return <button type="button" className={`btn ${look} ${className}`} {...rest} />
+}
+
+/** Give the file name a line of its own. */
+export function FileNote({ message }: { message: string }) {
+  return <p role="status">{message.split('\n').map((line, i) => <Fragment key={i}>{i > 0 && <br />}{line}</Fragment>)}</p>
 }
 
 /** A question over the page. Escape, and the first button, both mean "leave it as it is". */

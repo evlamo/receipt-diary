@@ -3,7 +3,7 @@ import { calendarDay, longDay, stamp } from '../rules/day.ts'
 import { blankMe, LIMITS, longMe } from '../rules/record.ts'
 import { BadBackup, backupText, MAX_BYTES, planOf, readBackup, type Backup, type Plan } from '../store/backup.ts'
 import { readAll, restore, wipe, type All } from '../store/db.ts'
-import { Button, Dialog, Line } from '../ui/bits.tsx'
+import { Button, Dialog, FileNote, Line } from '../ui/bits.tsx'
 import { useEditor } from '../ui/edit.tsx'
 import { hand } from '../ui/files.ts'
 import { go } from '../ui/router.ts'
@@ -60,7 +60,7 @@ export function Settings() {
         <h2>Backup</h2>
         <p>Your receipts and settings live here. Clearing this browser’s data deletes them. A backup includes saved changes only. Anyone who opens it can read it.</p>
         <div className="acts"><Button look="main" disabled={!some} onClick={async () => { if (await ready()) report(await backup()) }}>Save a backup</Button><Restore /></div>
-        {message && !deleting && <p role="status">{message}</p>}
+        {message && !deleting && <FileNote message={message} />}
       </section>
       {some && (
         <section>
@@ -78,7 +78,7 @@ export function Settings() {
         <Dialog title="Delete everything?" onClose={() => setDeleting(null)}>
           <p>{countAtOpen ? `${count(countAtOpen)} and your settings` : 'Your settings'} will be gone from this browser. This can’t be undone.</p>
           <p>Receipts can’t check whether you have a backup. Open the file first to check your entries.</p>
-          {message && <p role="status">{message}</p>}
+          {message && <FileNote message={message} />}
           <div className="acts"><Button look="main" onClick={() => setDeleting(null)}>Keep it</Button><Button onClick={async () => report(await backup())}>Save a backup first</Button><Button look="danger" onClick={() => void destroy()}>Delete everything</Button></div>
         </Dialog>
       )}
@@ -132,7 +132,7 @@ export function Restore({ look }: { look?: 'quiet' }) {
             {p.add.length > 0 && <li>{count(p.add.length)} will be added.</li>}
             {p.same > 0 && <li>{count(p.same)} {p.same === 1 ? 'is' : 'are'} already here.</li>}
             {p.me === 'add' && <li>The name and the things to ask about will be added.</li>}
-            {p.differ.length > 0 && <li>{count(p.differ.length)} {p.differ.length === 1 ? 'is' : 'are'} different here: {p.differ.map((d) => longDay(d.day, today)).join('; ')}.</li>}
+            {p.differ.length > 0 && <li>{count(p.differ.length)} {p.differ.length === 1 ? 'is' : 'are'} different here: {p.differ.map(({ day }) => <span className="date" key={day}>{longDay(day, today)}.</span>)}</li>}
             {p.me === 'differ' && <li>The name or the things to ask about are different here.</li>}
             {!add && !differ && !p.same && <li>There is nothing in it.</li>}
           </ul>

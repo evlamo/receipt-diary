@@ -116,10 +116,10 @@ export function CheckIn({ day, step }: { day: string; step: number }) {
       {dialogs}
       {which.asking && written && !editor.problem && (
         <Dialog title="Which day is this check-in for?" onClose={() => {}}>
-          <p>You started it for {longDay(day, today)}. What you wrote stays there, whichever day you pick.</p>
+          <p>Whichever day you pick, your answers stay on <span className="date">{longDay(day, today)}.</span></p>
           <div className="acts">
-            <Button onClick={which.keep}>Go on with {longDay(day, today)}</Button>
-            <Button onClick={() => void other()}>{all!.days[today] ? 'Go to' : 'Start'} {longDay(today, today)}</Button>
+            <Button onClick={which.keep}>Go on with <span className="date">{longDay(day, today)}</span></Button>
+            <Button onClick={() => void other()}>{all!.days[today] ? 'Go to' : 'Start'} <span className="date">{longDay(today, today)}</span></Button>
           </div>
         </Dialog>
       )}

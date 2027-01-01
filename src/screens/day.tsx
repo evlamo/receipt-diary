@@ -6,7 +6,7 @@ import { blankDay, LIMITS, type DayRecord } from '../rules/record.ts'
 import { picture, prepare, type Picture } from '../slip/picture.ts'
 import { Slip } from '../slip/slip.tsx'
 import { remove } from '../store/db.ts'
-import { Button, Dialog, Line, Link, stopAtLong, Text } from '../ui/bits.tsx'
+import { Button, Dialog, FileNote, Line, Link, stopAtLong, Text } from '../ui/bits.tsx'
 import { useEditor } from '../ui/edit.tsx'
 import { hand } from '../ui/files.ts'
 import { go } from '../ui/router.ts'
@@ -62,7 +62,7 @@ function DayView({ record }: { record: DayRecord }) {
     <>
       {record.printed ? <Slip receipt={receipt} fresh={isFresh} /> : <p>Not finished yet.</p>}
       <div className={record.printed ? 'acts mid bar' : 'acts mid'}>
-        {record.printed && message && <p role="status">{message}</p>}
+        {record.printed && message && <FileNote message={message} />}
         {image?.shortened && <p className="hint">Long answers will be shortened in the picture only.</p>}
         {image === null && <p>Couldn’t prepare the picture. Try a screenshot.</p>}
         {record.printed ? <Button look="main" disabled={!image} onClick={() => void savePicture()}>Save picture</Button> : <Button look="main" onClick={() => go(resume(record))}>Continue</Button>}

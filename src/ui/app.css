@@ -146,13 +146,15 @@ body:has(.settings) .toast { position: static; order: -1; margin-top: 8px; }
 dialog { width: min(460px, calc(100% - 24px)); max-height: calc(100dvh - 24px); overflow: auto; padding: 24px 20px; border: 1px solid var(--hair); border-radius: 12px; background: var(--desk); color: var(--ink); }
 dialog::backdrop { background: rgb(10 12 15 / .55); }
 dialog h2 { margin-bottom: 10px; font-size: 21px; line-height: 1.25; text-wrap: balance; }
+dialog .date { display: inline-block; max-width: 100%; text-wrap: balance; overflow-wrap: anywhere; }
+dialog li .date { display: block; }
 /* Three buttons are always one under the other. */
 dialog .acts:has(> :nth-child(3)) { flex-direction: column; align-items: stretch; }
 .preview { max-height: 42dvh; overflow: auto; overflow-wrap: anywhere; }
 .versions { display: grid; gap: 20px; }
 .versions section { min-width: 0; margin: 0; }
 .versions h3 { font-size: 17px; margin: 0 0 6px; }
-.versions .preview { max-height: 23dvh; }
+.versions .preview { max-height: 22dvh; }
 .versions .btn { width: 100%; margin-top: 10px; }
 /* Leave room for the answers above the fold in each scrollable receipt. */
 .versions .slip { filter: none; }
@@ -168,6 +170,7 @@ dialog .acts:has(> :nth-child(3)) { flex-direction: column; align-items: stretch
 /* On a phone, buttons that don't fit beside each other are stacked, all of one width. */
 @media (max-width: 519px) {
   dialog .acts, .settings .acts { flex-direction: column; align-items: stretch; }
+  dialog .btn .date { display: block; }
 }
 
 /* The narrowest phones: the five numbers go under their name, so each stays wide enough for a thumb. */

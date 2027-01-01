@@ -11,5 +11,5 @@ export async function hand(blob: Blob, name: string, share: boolean): Promise<st
   a.download = name
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 60_000)
-  return `Asked your browser to save ${name}. Look for it in your downloads.`
+  return `Asked your browser to save:\n${name}\nLook for it in your downloads.`
 }
