@@ -4,82 +4,65 @@
 
 | Screen | What you can do there |
 |---|---|
-| Welcome | **Start**, or **Restore a backup**. Shown until you have answered or skipped the first questions |
-| Today | **Check in**, **Continue** an unfinished check-in, or see today's receipt. Shows what you wrote the night before for today |
-| Receipts | Every day, newest first, by month, with the first thing you wrote that day. Unfinished ones say "Not finished" |
-| Week | Monday to Sunday. **Earlier** shows while there are older receipts, **Later** until the current week, or the last receipt if one is dated ahead |
-| Settings | Your name, your things, backup, restore, delete everything, licenses |
+| Welcome | Start or restore a backup |
+| Today | Check in, continue or see the receipt. Shows yesterday's note until the receipt is ready |
+| Receipts | Open a day to continue, edit or delete it. Newest first by month |
+| Week | Monday to Sunday. Earlier and Later move between weeks with the current week and any future receipts in reach |
+| Settings | Change the first answers, save or restore a backup, delete everything, read licenses |
 
 ## Questions and limits
 
 | Question | Answer |
 |---|---|
-| What name goes on the receipt? | Up to 30 characters |
-| What should it ask you about each night? | Up to 3 things, 40 characters each |
+| Name on the receipt | 30 characters |
+| Things to ask about | Up to 3, 40 characters each. Exact repeats after trimming spaces give one question |
 | How was the day? | Mood, Energy, Focus, Stress: 1 (low) to 5 (high). For stress, 5 is the hardest |
-| What went well? | Up to 10,000 characters, one thing per line |
-| What got missed? | Up to 10,000 characters, one thing per line |
-| Why? | Forgot, Tired, Put it off, Interrupted, Too much on, Chose not to, Something else |
+| What went well? | 10,000 characters, one thing per line |
+| What got missed? | 10,000 characters, one thing per line |
+| Why? | Forgot, Tired, Put it off, Interrupted, Too much on, Chose not to, Something else. One reason for the whole list |
 | Did you get to these? | Yes, Partly, Not today |
-| One thing for tomorrow | Up to 140 characters |
+| One thing for tomorrow | 140 characters |
 
-All of them can be skipped. **Why?** appears once something is written as missed. It is one reason for the whole list.
+All can be skipped. Press a chosen answer again to clear it. **Why?** appears when you write a missed item or have a reason selected.
 
-No box cuts a text. If one is too long, all of it stays in the box, and a line under it says how many characters are too many.
-
-| Where | What happens to a text that is too long |
-|---|---|
-| Check-in | It is saved whole, but you can't go on or get the receipt until it is shorter |
-| First questions, Settings, Edit | It is not saved until it is shorter, and leaving asks first |
-
-Characters are counted the way browsers do it, so an emoji counts as two or more.
+Long text stays in the box. An emoji can count as several characters. Check-ins try to save overlong text but won't print it. First questions, Settings and Edit wait for a shorter answer. **Continue** returns to the last saved question, with overlong answers first. Older drafts without a bookmark usually open after the last answer.
 
 ## Which day a check-in belongs to
 
-| When you open the page | Main button | Also offered |
+| Local time | Main date | Also offered |
 |---|---|---|
-| Midnight to 3:59 | The day before | The new day, if it has no receipt yet |
-| 4:00 to 23:59 | Today | Yesterday, if it has no receipt and today has none yet |
+| Midnight to 3:59 | Yesterday | Today, if it has no receipt |
+| 4:00 to 23:59 | Today | Yesterday, if neither day has a receipt |
 
-It goes by your device's clock and time zone. A check-in that is already open keeps its day while you are busy with it. If you come back after half an hour or more, and it is a later day by then, it asks **Which day is this check-in for?** before you can add anything. Pick the old day to go on with it, or today to start today's. What you wrote stays with the old day either way, and you find it in **Receipts**. If nothing was answered yet, it goes to the front page instead.
+Check the date above the question. The date stays put while you write. After at least 30 minutes away across the start of a new diary day, an empty form returns to **Today**. With answers, choose whether to continue that date or open the new day. Earlier answers stay on their original date.
 
-Older days can't be added. An unfinished check-in can be finished at any time.
-
-A receipt never moves when you travel.
+You can't start older days but can finish them from **Receipts**. Travel doesn't move an entry.
 
 ## On the receipt
 
-The date, your name and the time you got it, your numbers (stress also in words, from very low to very high), what went well, what got missed and why, your own things, one thing for tomorrow, the total and the closing line. What you skipped is left out. The total is always 1 day.
+Date, name, print time, recorded answers, **Total: 1 day**, closing line and barcode. Stress also appears in words. The barcode holds the date in Code 39, such as `20261229`.
 
-If you got it on another date than the day itself, that date stands beside the time. Editing doesn't change the time.
-
-The barcode holds the date in the Code 39 form, such as `20261229`.
-
-Changing your name in **Settings** changes it on every receipt. Changing your things does not change old receipts.
+Editing keeps the print time. A different print date appears beside it. Changing the name in Settings affects every receipt. Changing your things doesn't rewrite old answers.
 
 ## Save picture
 
-A PNG, 1080 pixels wide. A receipt with hundreds of lines is drawn smaller to stay under 14,000 pixels tall, and is never cut. The file is named like `receipt-2026-12-29.png`.
+A PNG named like `receipt-2026-12-29.png`, 1080 pixels wide. To stay within 14,000 pixels in height, the picture may shorten long answers. A notice appears above the button and in the image. The diary stays whole.
 
 ## Backup and restore
 
-On the first screen, **Restore a backup** opens the file picker at once. Later both buttons are in **Settings**.
+**Save a backup** requests a readable JSON file like `receipts-backup-2026-12-29.json`. Only saved data goes in it. Check downloads and open the file yourself. The page can't confirm delivery.
 
-**Save a backup** makes one JSON file, named like `receipts-backup-2026-12-29.json`. It holds everything, in plain readable text.
-
-**Restore a backup** reads the file and says what it found before it changes anything:
+**Restore a backup** opens a file picker on Welcome or in Settings. It lists every date that differs, not what changed within it.
 
 | A day in the file | What happens |
 |---|---|
-| Not here yet | Added |
-| Here, and the same | Left alone |
-| Here, but different | You choose: **Keep what is here** or **Replace with the backup** |
+| Not here yet | Added even with **Keep what is here** |
+| Already identical | Left alone |
+| Different | Kept unless you choose **Replace with the backup** |
 
-**Keep what is here** still adds the days that are missing. The name and things to ask about work the same way. A restore never deletes a day. If something changed in another tab while you were deciding, nothing is replaced and you are asked again.
+The first answers work similarly. Empty settings can be filled in. Restore never deletes a day. If the stored diary differs from the preview at confirmation, nothing is written. Review the new comparison. There is no undo for replacements.
 
-It names the days that differ, but not what differs in them. A day you replace can't be brought back, so save a backup of what is here first if you are not sure.
-
-A file with any part that doesn't fit is refused whole. The limit is 50 MB.
+The restore limit is 50 MiB. A repeated day, two answers for the same thing on one day, an invalid rating or an unsupported version stops the entire restore. Extra fields may be ignored. Passing these checks does not prove the file is complete.
 
 ```json
 {
@@ -102,50 +85,39 @@ A file with any part that doesn't fit is refused whole. The limit is 50 MB.
 }
 ```
 
-A file of version 1 is the same, with long answers of at most 400 characters. It still restores. A page from before version 2 refuses the new files as newer.
-
-`printed` is the time of the receipt, and `null` for an unfinished check-in. Both times are local, with no time zone. An unfinished check-in can hold a text that is too long, and it comes back whole.
+Version 1 files still restore. Both times are local. An unfinished day has `printed: null` and may have `question` set to `numbers`, `well`, `missed`, `things` or `tomorrow`.
 
 ## Deleting
 
-**Delete** on a receipt asks first and names the day. If the day was changed in another tab since you opened it, it is not deleted, and you are told.
-
-**Delete everything** says how many days will go, and offers a backup first. It removes your days and settings. The app's own files stay, so the page still opens offline.
-
-Neither can be undone. Files you saved earlier are not touched.
-
-The browser may leave traces of deleted text in its own files on disk for a while. The page can't reach those. [SECURITY.md](../SECURITY.md) says more.
+**Delete** names the day. **Delete everything** counts days and offers a backup. If the records to delete have changed since the question, look again. Neither action has an undo. Downloads and the page's offline files aren't removed. Browser files may retain [traces](../SECURITY.md).
 
 ## Keyboard
 
-| Key | What it does |
+| Key | Action |
 |---|---|
-| Tab, Shift Tab | Moves between questions and buttons |
-| Arrow keys | Move between the answers of one question |
-| Space | Picks an answer, or takes back the picked one |
-| Ctrl Enter, or Command Enter | Next question, from anywhere in the check-in |
-| Enter | Next line in the two long boxes. In a one-line box, goes on |
-| Escape | Closes a question box without changing anything |
+| Tab, Shift Tab | Move between controls |
+| Arrows | Move within an answer group |
+| Space | Choose or clear |
+| Ctrl Enter or Command Enter | Next check-in question |
+| Enter | New line in long answers, go on in a one-line check-in box |
+| Escape | Cancel a dialog, except a tab conflict or day choice |
 
-When two tabs disagree, or when it asks which day you mean, Escape does nothing, because you have to pick one.
+## Common messages
 
-## Messages
-
-| Message | What it means |
+| Message | What to do |
 |---|---|
-| Not saved. | The browser refused to save. Your words are still on the screen. Copy them, then press **Try again** |
-| This browser won't let Receipts save. | Storage is off, often because of a private window |
-| This was changed in another tab | The same answer was changed in two tabs. You see both and pick one |
-| This was deleted in another tab | You can save it again or leave it deleted |
-| … characters too many. | The text is longer than fits. Nothing was cut. Make it shorter |
-| Which day is this check-in for? | You came back to an open check-in on a later day. Pick the day you mean |
-| Leave without saving? | You changed something in **Edit** and haven't pressed **Save changes**, or a text in **Settings** is too long to be saved |
-| A new version is ready. | Press **Reload** when it suits you. Your receipts stay |
+| Not saved | Copy your words, then try again |
+| Couldn't read this diary | Check browser storage settings |
+| This was changed in another tab | Compare both versions and pick one |
+| This was deleted in another tab | Save it again or leave it deleted. Overlong edits need shortening first |
+| Leave without saving? | Stay to keep editing or leave to discard |
+| Asked your browser to save | Look in downloads. Open the file before deleting anything |
+| A new version is ready | Finish saving before reloading |
 
-[Troubleshooting](troubleshooting.md) covers the backup messages.
+See [Troubleshooting](troubleshooting.md) for backup errors.
 
 ## What is stored
 
-While you write in a check-in, the page saves after a pause of 0.4 seconds, and every two seconds if you don't pause. It also saves when you leave the box or the page. A crash can lose at most what you wrote since the last save.
+Check-ins request a save after a 0.4 second pause, after two seconds of typing, and when you leave the box or hide the page. Closing or crashing can interrupt a write. Edit waits for **Save changes**.
 
-In the browser's database (IndexedDB), under the name `receipts`: one record for each day, and one for your name and things. The page's own files are kept in the browser's cache, so it opens offline. There are no cookies.
+IndexedDB (`receipts`) holds one record per day and one for the name and things. The page's files use the browser cache. No cookies.

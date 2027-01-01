@@ -36,9 +36,9 @@ These steps have been run on a Mac only. The build is written to work with Windo
 
 ## How it fits a normal day
 
-Open it when the day is done. A check-in should take under two minutes, though nobody has been timed. If you stop halfway, it goes on where you were.
+Open it when the day is done. A check-in should take under two minutes, though nobody has been timed. **Continue** returns to the last saved question. Older check-ins may open one question ahead. Use **Back** to see the last answer.
 
-After midnight it is still last night until 4:00, so a late check-in lands on the right day. The screen names the day and lets you pick the new one instead. If you leave a check-in open and come back on a later day, it asks which day you mean before you add anything. The next evening it shows you the one thing you wrote for that day.
+The diary day starts at 4:00 local time. Check the date above the question. After a break of at least 30 minutes across that boundary, an empty form goes to **Today**. With answers, it asks which day you mean.
 
 ## Privacy
 
@@ -55,7 +55,9 @@ After midnight it is still last night until 4:00, so a late check-in lands on th
 - It can't remind you. A page without a server has no reliable way to.
 - A new check-in can be for today or yesterday, not further back.
 - One answer can hold 10,000 characters, about ten minutes of talking. A longer one stays on the screen, and the page asks you to shorten it before you get the receipt.
-- When you restore a backup, it names the days that differ but not what differs, and a replaced day can't be brought back.
+- Restore lists every date it could replace, not the differences. There is no undo.
+- Check downloads and open your backup before deleting anything. The page can't tell if a download arrived.
+- Very long answers may be shortened in pictures only. The page warns you first.
 - English only, with dates written the American way.
 
 ## What is not tested
@@ -99,7 +101,7 @@ They do more than this one. Receipts is for you if you want the same few questio
 ## Documentation
 
 - [Walk-through](docs/walkthrough.md): one evening, step by step
-- [Reference](docs/reference.md): every screen, limit, message and the backup file
+- [Reference](docs/reference.md): screens, limits, common messages and the backup file
 - [Troubleshooting](docs/troubleshooting.md): when it won't save, open or restore
 - [How it works inside](docs/how-it-works.md): for developers
 - [What the first version does](docs/spec.md), and what was left out on purpose

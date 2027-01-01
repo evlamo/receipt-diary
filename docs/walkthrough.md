@@ -37,9 +37,9 @@ Write as much as you like. One answer holds 10,000 characters, and if you go ove
 
 **One thing for tomorrow.** It is shown to you the next day.
 
-Everything is saved as you go. If you close the page, press **Continue** next time.
+Pause to let the page save. **Continue** opens the last saved question. If a save fails, copy your words before closing.
 
-If you leave it open and come back on a later day, it asks which day the check-in is for. What you wrote stays with the day you wrote it for.
+After at least 30 minutes away across 4:00, an empty check-in returns to **Today**. Otherwise pick a day. Your earlier answers stay with their original date.
 
 ## The receipt
 
@@ -47,7 +47,7 @@ Press **Get receipt**. What you skipped is left out.
 
 <img src="images/receipt.png" width="340" alt="The finished receipt as a picture.">
 
-**Save picture** gives you the receipt as an image. On a phone it should open the share sheet, so you can put it with your photos. On a computer it goes to your downloads. Anyone you send it to can read it.
+**Save picture** asks your browser to download an image or opens a phone's share sheet. Look for the file in downloads. Very long answers may be shortened in the picture only.
 
 Something wrong? Press **Edit**, change it, and press **Save changes**.
 
@@ -69,6 +69,6 @@ If you forgot last night, the front page offers **Check in for yesterday** until
 
 ## Keep a copy
 
-Your receipts are only in this browser, and clearing the browser's data deletes them. In **Settings**, press **Save a backup** now and then, and put the file somewhere private. Anyone who opens it can read it.
+Your receipts are only in this browser, and clearing the browser's data deletes them. In **Settings**, press **Save a backup** now and then, and put the file somewhere private. Anyone who opens it can read it. Open the file and check your entries before deleting anything.
 
 To move to another device, open Receipts there, press **Restore a backup** on the first screen or in **Settings**, and pick the file. It tells you what it will do before it does it.

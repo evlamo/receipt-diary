@@ -11,17 +11,17 @@ They belong to one browser, one profile and one address. Check these first:
 - Was the browser's data cleared, by you or by a cleaning tool?
 - Was it a long time since you last opened the page? Some browsers, Safari among them, clear a page's data after a while without a visit.
 
-If you have a backup, press **Restore a backup** on the first screen or in **Settings**. Without one, they can't be brought back. No copy exists anywhere else.
+If you have a backup, press **Restore a backup** on the first screen or in **Settings**. The page can't recover cleared records by itself.
 
 ## It says "Not saved"
 
-The browser refused to write. Usually the disk is full.
+The write failed. Space or browser settings may be the reason.
 
 1. Copy what you wrote and paste it somewhere safe.
 2. Free some space on the device.
 3. Press **Try again**.
 
-## It says this browser won't let Receipts save
+## It says "Couldn't read this diary"
 
 Often this is a private window, or a setting that blocks site data. Open the page in a normal window, or allow site data for its address.
 
@@ -35,7 +35,7 @@ Nothing is changed when a file is refused.
 
 | Message | What to do |
 |---|---|
-| "This isn't a Receipts backup, or part of it is missing" | Pick the file named `receipts-backup-` and a date. If that is the one, it was cut off. Use an older copy |
+| "This isn't a Receipts backup, or part of it is missing" | The file may be incomplete or from another app. Check the name and date or try an older copy |
 | "This backup was made by a newer version" | Reload the page to get the newest version, then try again |
 | "This backup is damaged", with a day | Something in that day doesn't fit, often because the file was edited by hand. Use an older copy, or fix that day with the [file format](reference.md#backup-and-restore) beside you |
 

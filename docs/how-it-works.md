@@ -18,21 +18,21 @@ A day is a plain `YYYY-MM-DD` string, made from the device's local clock. No tim
 
 ## Texts that are too long
 
-The limits are in `LIMITS` in `src/rules/record.ts`. No box has a `maxlength`, because browsers drop the rest without a word. `Field` in `src/ui/bits.tsx` says how much is too much and marks the box as invalid, and `stopAtLong` keeps a screen from going on. A check-in saves such a text anyway, so a reload can't lose it. `readBackup` accepts any length for a day's own answers for the same reason.
+The limits are in `LIMITS` in `src/rules/record.ts`. No box has a `maxlength`, because browsers drop the rest without a word. `Field` in `src/ui/bits.tsx` says how much is too much and marks the box as invalid, and `stopAtLong` keeps a screen from going on. Check-ins try to save even overlong answers. `readBackup` accepts a day's texts at any length within the file limit.
 
 ## One record, several tabs
 
 `Editor` in `src/store/editor.ts` holds two versions of a record: the one on the screen, and the one this tab last knew to be saved. `change` in `src/store/db.ts` gets both. In one database transaction it reads what is stored and writes only the fields that differ.
 
-If another tab changed one of those same fields since, nothing is written. The person sees both versions and picks. If different fields changed, both changes are kept. If the day was deleted, the person is asked.
+If another tab changed one of those same fields since, nothing is written. The person sees both versions and picks. If different fields changed, both changes are kept. Deletion blocks writes until the person chooses. A wipe must not unmount the editor while it holds unsaved text.
 
-There is no version counter in the records. Comparing the fields is enough, and it keeps the backup file simple.
+Restore and Delete everything compare the whole preview snapshot inside the write transaction. The optional `question` in an unfinished day is a bookmark, not an answer.
 
 Tabs tell each other about a save over a `BroadcastChannel`. A tab that missed the message reads the records again when it is shown, or when the back button brings it back (`pageshow`).
 
 ## The receipt
 
-`receiptOf` turns a day into what is on its receipt, and `rowsOf` turns that into a list of printed rows. The page draws the rows as HTML and `picture.ts` draws the same rows on a canvas, so the two can't say different things. `picture.ts` goes through the rows twice: once to measure the height, once to paint.
+`receiptOf` and `rowsOf` supply both the page and the PNG. `picture.ts` measures wrapped lines before enabling export. If the slip is too tall, it reserves space for short answers and the total, shares the rest between long answers and marks the picture as shortened.
 
 ## Addresses
 
