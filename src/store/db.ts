@@ -79,17 +79,28 @@ export async function restore(file: Backup, replace: boolean, shown: Plan): Prom
   const t = (await db()).transaction(['days', 'me'], 'readwrite')
   const [days, me] = await Promise.all([t.objectStore('days').getAll(), t.objectStore('me').get('me')])
   const plan = planOf(file, { me: me ?? null, days: Object.fromEntries(days.map((d) => [d.day, d])) })
-  if (replace && !same(plan, shown)) { await t.done; return { ok: false, plan } }
+  if (!same(plan.snapshot, shown.snapshot)) { await t.done; return { ok: false, plan } }
   const take = new Set([...plan.add, ...(replace ? plan.differ.map((d) => d.day) : [])])
-  for (const d of file.days) if (take.has(d.day)) void t.objectStore('days').put(d)
-  if (file.me && (plan.me === 'add' || (plan.me === 'differ' && replace))) void t.objectStore('me').put(file.me)
+  try {
+    // A synchronous put failure must also roll back earlier requests.
+    for (const d of file.days) if (take.has(d.day)) void t.objectStore('days').put(d).catch(() => {})
+    if (file.me && (plan.me === 'add' || (plan.me === 'differ' && replace))) void t.objectStore('me').put(file.me).catch(() => {})
+  } catch (error) {
+    t.abort()
+    await t.done.catch(() => {})
+    throw error
+  }
   await t.done
   return { ok: true, plan }
 }
 
-export async function wipe(): Promise<void> {
+export async function wipe(shown?: All): Promise<boolean> {
   const t = (await db()).transaction(['days', 'me'], 'readwrite')
-  void t.objectStore('days').clear()
-  void t.objectStore('me').clear()
-  await t.done
+  const days = t.objectStore('days'), me = t.objectStore('me')
+  if (shown) {
+    const [list, first] = await Promise.all([days.getAll(), me.get('me')])
+    if (!same(list, Object.values(shown.days)) || !same(first ?? null, shown.me)) { await t.done; return false }
+  }
+  await Promise.all([days.clear(), me.clear(), t.done])
+  return true
 }

@@ -1,5 +1,6 @@
 import { isDay, isStamp } from '../rules/day.ts'
 import { ANSWERS, blankMe, LIMITS, REASONS, same, SCORES, type DayRecord, type Me, type Thing } from '../rules/record.ts'
+import { ASK } from '../rules/questions.ts'
 import type { All } from './db.ts'
 
 /** Version 1 is the same file, with answers of at most 400 characters. Pages of that time refuse version 2 as newer. */
@@ -10,13 +11,13 @@ export const MAX_BYTES = 50 * 1024 * 1024
 export interface Backup { me: Me | null; days: DayRecord[] }
 
 /** What a restore would do. `differ` holds the days as they are here, so a later change to one of them shows. */
-export interface Plan { add: string[]; same: number; differ: DayRecord[]; me: 'none' | 'add' | 'same' | 'differ'; mine: Me | null }
+export interface Plan { add: string[]; same: number; differ: DayRecord[]; me: 'none' | 'add' | 'same' | 'differ'; snapshot: All }
 
 export const backupText = (all: All, saved: string): string =>
   `${JSON.stringify({ app: 'receipts', version: VERSION, saved, me: all.me, days: Object.values(all.days).sort((a, b) => a.day.localeCompare(b.day)) }, null, 1)}\n`
 
 export function planOf(file: Backup, here: All): Plan {
-  const plan: Plan = { add: [], same: 0, differ: [], me: 'none', mine: here.me }
+  const plan: Plan = { add: [], same: 0, differ: [], me: 'none', snapshot: here }
   for (const d of file.days) {
     const mine = here.days[d.day]
     if (!mine) plan.add.push(d.day)
@@ -39,6 +40,7 @@ export function readBackup(source: string): Backup {
   try { o = JSON.parse(source) } catch { o = null }
   if (!isObject(o) || o.app !== 'receipts' || typeof o.version !== 'number') throw new BadBackup('This isn’t a Receipts backup, or part of it is missing. Nothing was changed.')
   if (o.version > VERSION) throw new BadBackup('This backup was made by a newer version of Receipts. Reload the page to get that version, then try again. Nothing was changed.')
+  if (o.version !== 1 && o.version !== VERSION) damaged('its version')
   if (!Array.isArray(o.days)) damaged('its list of days')
   const days = o.days.map((d: unknown, i) => readDay(d, i))
   if (new Set(days.map((d) => d.day)).size !== days.length) damaged('one day is in it twice')
@@ -61,15 +63,20 @@ function readDay(v: unknown, i: number): DayRecord {
     return { label: text(x.label, LIMITS.thing), answer: x.answer as Thing['answer'] }
   }
   const [mood, energy, focus, stress] = SCORES.map(([k]) => score(v[k])) as [DayRecord['mood'], DayRecord['mood'], DayRecord['mood'], DayRecord['mood']]
+  const things = check<unknown[]>(Array.isArray(v.things) && v.things.length <= 50, v.things).map(thing)
+  const labels = things.map(t => t.label.trim())
+  if (labels.includes('')) damaged(day)
+  if (new Set(labels).size !== labels.length) damaged(`the same thing appears twice on ${day}`)
   // The order is that of blankDay, so equal days compare as equal.
   return {
     day, mood, energy, focus, stress,
     well: text(v.well),
     missed: text(v.missed),
     why: check(v.why === null || (typeof v.why === 'string' && Object.hasOwn(REASONS, v.why)), v.why),
-    things: check<unknown[]>(Array.isArray(v.things) && v.things.length <= 50, v.things).map(thing),
+    things,
     tomorrow: text(v.tomorrow),
     printed: check(v.printed === null || isStamp(v.printed), v.printed),
+    ...(typeof v.question === 'string' && Object.hasOwn(ASK, v.question) && !v.printed ? { question: v.question as keyof typeof ASK } : {}),
   }
 }
 

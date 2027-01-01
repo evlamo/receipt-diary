@@ -35,5 +35,6 @@ export function firstOpen(d: DayRecord, things: readonly string[]): number {
   const steps = stepsFor(things)
   const long = steps.findIndex((s) => tooLong(d, s))
   if (long >= 0) return long + 1
+  if (d.question && steps.includes(d.question)) return steps.indexOf(d.question) + 1
   return Math.min(steps.findLastIndex((s) => answered(d, s)) + 2, steps.length)
 }

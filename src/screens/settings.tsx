@@ -120,7 +120,7 @@ export function Restore({ look }: { look?: 'quiet' }) {
             {p.add.length > 0 && <li>{count(p.add.length)} will be added.</li>}
             {p.same > 0 && <li>{count(p.same)} {p.same === 1 ? 'is' : 'are'} already here.</li>}
             {p.me === 'add' && <li>The name and the things to ask about will be added.</li>}
-            {p.differ.length > 0 && <li>{count(p.differ.length)} {p.differ.length === 1 ? 'is' : 'are'} different here: {p.differ.slice(0, 5).map((d) => longDay(d.day, today)).join('; ')}{p.differ.length > 5 && `; and ${p.differ.length - 5} more`}.</li>}
+            {p.differ.length > 0 && <li>{count(p.differ.length)} {p.differ.length === 1 ? 'is' : 'are'} different here: {p.differ.map((d) => longDay(d.day, today)).join('; ')}.</li>}
             {p.me === 'differ' && <li>The name or the things to ask about are different here.</li>}
             {!add && !differ && !p.same && <li>There is nothing in it.</li>}
           </ul>
