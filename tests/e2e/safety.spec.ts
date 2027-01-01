@@ -17,7 +17,9 @@ test('just after midnight it is still the evening before, unless the person says
   await expect(page.getByRole('link', { name: 'Check in for Wednesday' })).toBeVisible()
   await press(page, 'Check in')
   for (let i = 0; i < 3; i++) { await press(page, 'Skip'); await expect(page.getByText(`${i + 2} of 4`)).toBeVisible() }
-  // Printing after 4:00 still belongs to the day the check-in was opened for.
+  // Stay active across 4:00. A long break on an empty form now goes to Today.
+  await at(page, '2026-12-30T03:55:00-05:00')
+  await page.getByLabel('One thing for tomorrow').press('ArrowLeft')
   await at(page, '2026-12-30T04:10:00-05:00')
   await press(page, 'Get receipt')
   await expect(slip(page)).toContainText('Tuesday, December 29')

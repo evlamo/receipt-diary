@@ -12,9 +12,8 @@ import { fresh, resume } from './day.tsx'
 /** Whether a check-in for this day can be opened: it was started before, or it is today or the other day on offer. */
 export const allowed = (day: string, stored: boolean, now: Date): boolean => stored || [choices(now).day, choices(now).other].includes(day)
 
-/** After this long without a press or a letter, the person has been away. With nothing written, being asked too early is worse than too late. */
+/** The same break applies before and after the first answer. */
 const AWAY = 30 * 60_000
-const AWAY_EMPTY = 4 * 60 * 60_000
 
 /**
  * Whether the person has to say which day this is for. That is so when they come back on a later day than the one on which
@@ -22,16 +21,15 @@ const AWAY_EMPTY = 4 * 60 * 60_000
  */
 function useWhichDay(day: string, written: boolean) {
   const [, look] = useReducer((n: number) => n + 1, 0)
-  const active = useRef(openedOn() === choices(new Date()).day ? Date.now() : 0)
+  const opened = useRef(openedOn() ?? (day === choices(new Date()).day || written ? day : choices(new Date()).day))
+  const active = useRef(opened.current === choices(new Date()).day ? Date.now() : 0)
   const said = useRef('')
   // Read from the clock each time: what the rest of the page knows of the time may be from yesterday.
   const today = choices(new Date()).day
   const asking = () => {
     const now = new Date()
     const today = choices(now).day
-    const on = openedOn()
-    // Without a day in the history, the address was opened by hand.
-    return day !== today && said.current !== today && (on ? on !== today : written) && now.getTime() - active.current > (written ? AWAY : AWAY_EMPTY)
+    return day !== today && said.current !== today && opened.current !== today && now.getTime() - active.current >= AWAY
   }
   const latest = useRef(asking)
   latest.current = asking
@@ -41,7 +39,7 @@ function useWhichDay(day: string, written: boolean) {
       if ((e.target as Element).closest?.('dialog')) return
       if (latest.current()) { e.preventDefault(); e.stopPropagation(); look() } else active.current = Date.now()
     }
-    const kinds = ['keydown', 'beforeinput', 'click'] as const
+    const kinds = ['keydown', 'beforeinput', 'input', 'click', 'submit'] as const
     for (const k of kinds) addEventListener(k, touch, true)
     return () => { for (const k of kinds) removeEventListener(k, touch, true) }
   }, [])
@@ -51,24 +49,35 @@ function useWhichDay(day: string, written: boolean) {
 
 export function CheckIn({ day, step }: { day: string; step: number }) {
   const { all, now } = useApp()
-  const { editor, draft, set, save, dialogs } = useEditor<DayRecord>(blankDay(day), all!.days[day] ?? null, { auto: true })
-  // Not `dirty`: right after a save that is false, and the list of days may not have this one yet.
-  const written = day in all!.days || !same(draft, blankDay(day))
+  const { editor, draft, set: update, save, dialogs } = useEditor<DayRecord>(blankDay(day), all!.days[day] ?? null, { auto: true })
+  const written = !same({ ...draft, question: undefined }, blankDay(day))
   const which = useWhichDay(day, written)
   // Nothing was answered yet, so there is nothing to ask about.
   const stale = which.asking && !written
-  useEffect(() => { if (stale) go('/', { replace: true }) }, [stale])
+  useEffect(() => { if (stale) { tick(); go('/', { replace: true }) } }, [stale])
   const { today } = which
   const things = thingsFor(all!.me?.things ?? [], draft.things)
   const steps = stepsFor(things)
   const at = Math.min(Math.max(step, 1), steps.length)
   const asks = steps[at - 1]!
   const last = at === steps.length
+  const set = (part: Partial<DayRecord>) => update({ ...part, question: asks })
+  // Remember moves too, including Back, but don't start a record just by looking.
+  const previous = useRef(asks)
+  useEffect(() => {
+    if (previous.current === asks) return
+    previous.current = asks
+    if (written && !editor.problem && !draft.printed && draft.question !== asks) {
+      editor.set({ question: asks })
+      void save()
+    }
+  }, [asks, draft, editor, save, written])
 
   const next = async () => {
     if (tooLong(draft, asks)) { stopAtLong(); void save(); return }
     if (last && steps.some((s) => tooLong(draft, s))) { if (await save()) go(resume(draft)); return }
-    if (last) set({ printed: stamp(new Date()) })
+    if (last) update({ printed: stamp(new Date()) })
+    else if (written) update({ question: steps[at] })
     if (!(await save())) return
     if (!last) { go(`/check-in/${day}/${at + 1}`); return }
     // Asks the browser not to clear this page's records when the disk gets full.
