@@ -32,7 +32,7 @@ function DayView({ record }: { record: DayRecord }) {
   const what = record.printed ? 'receipt' : 'check-in'
 
   const savePicture = async () => {
-    try { if (await hand(await picture(receipt), `receipt-${record.day}.png`, true)) say('Picture saved') } catch { say('This browser could not make the picture. A screenshot works too.') }
+    try { say(await hand(await picture(receipt), `receipt-${record.day}.png`, true)) } catch { say('Couldn’t prepare or request this picture. Try a screenshot.') }
   }
   const destroy = async (seen: DayRecord) => {
     setAsking(null)
@@ -98,7 +98,7 @@ const SHORTER = 'Not saved yet. Make it shorter to save it.'
 
 export function Edit({ day }: { day: string }) {
   const { all, now } = useApp()
-  const { editor, draft, set, save, dialogs } = useEditor<DayRecord>(blankDay(day), all!.days[day] ?? null, { auto: false, kept: () => leave(true) })
+  const { editor, draft, set, save, dialogs } = useEditor<DayRecord>(blankDay(day), all!.days[day] ?? null, { auto: false, hold: d => d.well.length > LIMITS.long || d.missed.length > LIMITS.long || d.tomorrow.length > LIMITS.short, kept: () => leave(true) })
   const things = thingsFor(all!.me?.things ?? [], draft.things)
   const done = async () => {
     if (stopAtLong()) return

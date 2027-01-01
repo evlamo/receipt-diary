@@ -127,7 +127,7 @@ test('Save picture, Edit and Delete are on the first screen, however long the re
   // The note about it does not lie over them.
   await page.evaluate(() => { Object.defineProperty(navigator, 'canShare', { value: undefined }) })
   await Promise.all([page.waitForEvent('download'), press(page, 'Save picture')])
-  const [note, now] = await Promise.all([page.getByText('Picture saved').boundingBox(), page.getByRole('button', { name: 'Save picture' }).boundingBox()])
+  const [note, now] = await Promise.all([page.getByText(/asked.*browser.*receipt-2026-12-29.png.*downloads/i).boundingBox(), page.getByRole('button', { name: 'Save picture' }).boundingBox()])
   expect(note!.y + note!.height).toBeLessThanOrEqual(now!.y)
 })
 

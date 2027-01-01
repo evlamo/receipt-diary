@@ -2,46 +2,70 @@ import { useRef, useState } from 'react'
 import { calendarDay, longDay, stamp } from '../rules/day.ts'
 import { blankMe, LIMITS, longMe } from '../rules/record.ts'
 import { BadBackup, backupText, MAX_BYTES, planOf, readBackup, type Backup, type Plan } from '../store/backup.ts'
-import { readAll, restore, wipe } from '../store/db.ts'
+import { readAll, restore, wipe, type All } from '../store/db.ts'
 import { Button, Dialog, Line } from '../ui/bits.tsx'
 import { useEditor } from '../ui/edit.tsx'
 import { hand } from '../ui/files.ts'
 import { go } from '../ui/router.ts'
-import { saved, say, useApp } from '../ui/state.ts'
+import { get, refresh, saved, say, useApp } from '../ui/state.ts'
 
 const count = (n: number) => (n === 1 ? '1 day' : `${n} days`)
 
-async function saveBackup(): Promise<void> {
+async function backup(): Promise<string> {
   try {
     const now = new Date()
-    const file = new Blob([backupText(await readAll(), stamp(now))], { type: 'application/json' })
-    if (await hand(file, `receipts-backup-${calendarDay(now)}.json`, false)) say('Backup saved')
-  } catch { say('This browser could not read your receipts, so there is no backup.') }
+    const text = backupText(await readAll(), stamp(now))
+    const file = new Blob([text], { type: 'application/json' })
+    const message = await hand(file, `receipts-backup-${calendarDay(now)}.json`, false)
+    if (file.size > MAX_BYTES) return `${message} Too large to restore here. Keep the original diary.`
+    try { readBackup(text) } catch { return `${message} This copy won’t restore. Keep the original diary.` }
+    return message
+  } catch { return 'Couldn’t prepare or request this backup. Keep the original diary.' }
 }
 
 export function Settings() {
   const { all } = useApp()
   const days = Object.keys(all!.days).length
   const some = days > 0 || all!.me !== null
-  const [deleting, setDeleting] = useState(false)
+  const { editor, draft, set, save, dialogs } = useEditor(blankMe(), all!.me, { auto: true, hold: longMe })
+  const [deleting, setDeleting] = useState<All | null>(null)
+  const [message, report] = useState('')
+  const ready = async () => {
+    if (longMe(editor.draft)) { say('Shorten the settings first. They aren’t saved.'); return false }
+    return !editor.pending || await save()
+  }
   const destroy = async () => {
-    setDeleting(false)
-    try { await wipe(); await saved(); say('Everything is deleted'); go('/', { replace: true }) } catch { say('This browser could not delete it. Nothing was changed.') }
+    if (!deleting || editor.pending) return
+    setDeleting(null)
+    try {
+      if (!await wipe(deleting)) { await refresh(); say('Not deleted. The diary changed. Check it again first.'); return }
+      go('/', { replace: true })
+      await saved()
+      say('Deleted the days and settings in this browser.')
+    } catch { say('Couldn’t confirm the deletion. Check the diary before trying again.') }
   }
   return (
     <main id="main" className="settings">
       <h1>Settings</h1>
-      {some && <First />}
+      {(some || editor.pending) && <section>
+        <Line label="Name on the receipt" value={draft.name} max={LIMITS.name} then={SHORTER} onText={(name) => set({ name })} />
+        <fieldset className="three">
+          <legend>Ask me each night about</legend>
+          {draft.things.map((t, i) => <Line key={i} label={`Thing ${i + 1}`} hidden value={t} max={LIMITS.thing} then={SHORTER} onText={(v) => set({ things: draft.things.with(i, v) })} />)}
+        </fieldset>
+      </section>}
+      {dialogs}
       <section>
         <h2>Backup</h2>
-        <p>Your receipts are only in this browser. Clearing this browser’s data deletes them. A backup is one file with everything in it, and anyone who opens the file can read it.</p>
-        <div className="acts"><Button look="main" disabled={!some} onClick={() => void saveBackup()}>Save a backup</Button><Restore /></div>
+        <p>Your receipts and settings live here. Clearing this browser’s data deletes them. A backup includes saved changes only. Anyone who opens it can read it.</p>
+        <div className="acts"><Button look="main" disabled={!some} onClick={async () => { if (await ready()) report(await backup()) }}>Save a backup</Button><Restore /></div>
+        {message && !deleting && <p role="status">{message}</p>}
       </section>
       {some && (
         <section>
           <h2>Delete everything</h2>
           <p>Your days and these settings, in this browser.</p>
-          <div className="acts"><Button onClick={() => setDeleting(true)}>Delete everything</Button></div>
+          <div className="acts"><Button onClick={async () => { if (await ready()) { report(''); setDeleting(get().all) } }}>Delete everything</Button></div>
         </section>
       )}
       <section>
@@ -50,9 +74,11 @@ export function Settings() {
         <p><a href="./licenses.txt">Licenses</a></p>
       </section>
       {deleting && (
-        <Dialog title="Delete everything?" onClose={() => setDeleting(false)}>
+        <Dialog title="Delete everything?" onClose={() => setDeleting(null)}>
           <p>{days ? `${count(days)} and your settings` : 'Your settings'} will be gone from this browser. This can’t be undone.</p>
-          <div className="acts"><Button look="main" onClick={() => setDeleting(false)}>Keep it</Button><Button onClick={() => void saveBackup()}>Save a backup first</Button><Button look="danger" onClick={() => void destroy()}>Delete everything</Button></div>
+          <p>Receipts can’t check whether you have a backup. Open the file first to check your entries.</p>
+          {message && <p role="status">{message}</p>}
+          <div className="acts"><Button look="main" onClick={() => setDeleting(null)}>Keep it</Button><Button onClick={async () => report(await backup())}>Save a backup first</Button><Button look="danger" onClick={() => void destroy()}>Delete everything</Button></div>
         </Dialog>
       )}
     </main>
@@ -60,21 +86,6 @@ export function Settings() {
 }
 
 const SHORTER = 'Not saved yet. Make it shorter to save it.'
-
-function First() {
-  const { all } = useApp()
-  const { draft, set, dialogs } = useEditor(blankMe(), all!.me, { auto: true, hold: longMe })
-  return (
-    <section>
-      <Line label="Name on the receipt" value={draft.name} max={LIMITS.name} then={SHORTER} onText={(name) => set({ name })} />
-      <fieldset className="three">
-        <legend>Ask me each night about</legend>
-        {draft.things.map((t, i) => <Line key={i} label={`Thing ${i + 1}`} hidden value={t} max={LIMITS.thing} then={SHORTER} onText={(v) => set({ things: draft.things.with(i, v) })} />)}
-      </fieldset>
-      {dialogs}
-    </section>
-  )
-}
 
 /** The button, and what it finds in the file. `quiet` is for the first screen, where it stands alone. */
 export function Restore({ look }: { look?: 'quiet' }) {
@@ -87,7 +98,7 @@ export function Restore({ look }: { look?: 'quiet' }) {
     if (!f) return
     setBad('')
     try {
-      if (f.size > MAX_BYTES) throw new BadBackup('This file is too big to be a Receipts backup. Nothing was changed.')
+      if (f.size > MAX_BYTES) throw new BadBackup('This file is too big to restore here. Nothing was changed.')
       const file = readBackup(await f.text())
       setFound({ file, plan: planOf(file, await readAll()), again: false })
     } catch (e) { setBad(e instanceof BadBackup ? e.message : 'This file could not be read. Nothing was changed.') }
@@ -100,7 +111,7 @@ export function Restore({ look }: { look?: 'quiet' }) {
       const n = r.plan.add.length + (replace ? r.plan.differ.length : 0)
       setFound(null)
       await saved()
-      say(n ? `Restored ${count(n)}` : 'Restored')
+      say(n ? `Restored ${count(n)}` : r.plan.me === 'add' || (replace && r.plan.me === 'differ') ? 'Restored settings' : 'Kept what was here.')
     } catch { setFound(null); setBad('This browser could not save the backup. Nothing was changed.') }
   }
 
