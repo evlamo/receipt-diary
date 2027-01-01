@@ -2,6 +2,8 @@
 
 A few short questions at the end of the day, printed like a store receipt. Entries stay in your browser unless you export them.
 
+**[Try it in your browser](https://evlamo.github.io/receipt-diary/)**. There is nothing to install and no account.
+
 <p align="center"><img src="docs/images/receipt.png" width="380" alt="A store receipt with torn edges. Tuesday, December 29, 2026. Mood 4 out of 5, energy 2, focus 3, stress 2. Went well: long walk before work, soup came out right. Missed: expense report, why: put it off. Guitar: partly. A walk: yes. For tomorrow: expense report before ten. Total: 1 day. Nothing owed for this day. A barcode."></p>
 
 It is for people who want to end the day by looking at it for a minute, and don't want an account, a streak or a chart.
@@ -21,7 +23,7 @@ Every receipt ends the same way: total, 1 day, and nothing owed. No streaks, and
 
 ## Quick start
 
-There is no hosted copy yet, so you run it on your own computer. You need [Node.js](https://nodejs.org/) 22.18 or newer. In the folder with these files:
+You can use the hosted copy above, or run it on your own computer. You need [Node.js](https://nodejs.org/) 22.18 or newer. In the folder with these files:
 
 ```sh
 npm ci
