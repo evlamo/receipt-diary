@@ -10,6 +10,7 @@ for (const written of [false, true]) test(`a reload across four after only fifte
   if (written) {
     await page.getByLabel('What went well?').fill('Tuesday words')
     await onward(page)
+    await heading(page, 'What got missed?')
   }
   await page.clock.setFixedTime(new Date('2026-12-30T04:10:00-05:00'))
   await page.reload()
@@ -33,6 +34,7 @@ test('Check in reads the clock even before Today gets its next minute tick', asy
   await onward(page)
   await page.getByLabel('What went well?').fill('Wednesday words')
   await onward(page)
+  await heading(page, 'What got missed?')
   expect(await stored(page)).toEqual({ [tomorrow]: expect.objectContaining({ well: 'Wednesday words' }) })
 })
 
