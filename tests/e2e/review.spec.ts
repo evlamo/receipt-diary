@@ -110,9 +110,18 @@ test('6. every changed day is named before replacement', async ({ page }) => {
 
 test('7. ten thousand lines: warn before export, keep full width and the short answer', async ({ page }) => {
   const long = { well: 'x\n'.repeat(4999) + '🧭', missed: 'y\n'.repeat(4999) + 'OK', tomorrow: 'Final line' }
+  // Copied from a box on another page and pasted, as a person would. Typing this much with fill() takes the browser 20 seconds, also in an empty page.
+  const notes = await page.context().newPage()
+  await notes.setContent('<textarea></textarea>')
+  const paste = async (label: string, text: string) => {
+    await notes.locator('textarea').evaluate((e: HTMLTextAreaElement, t) => { e.value = t; e.select() }, text)
+    await notes.keyboard.press('ControlOrMeta+c')
+    await page.getByLabel(label).focus(); await page.keyboard.press('ControlOrMeta+v')
+    await expect(page.getByLabel(label)).toHaveValue(text)
+  }
   await open(page, [], { path })
-  await box(page).fill(long.well); await onward(page)
-  await page.getByLabel('What got missed?').fill(long.missed); await onward(page)
+  await paste('What went well?', long.well); await onward(page)
+  await paste('What got missed?', long.missed); await onward(page)
   await page.getByLabel('One thing for tomorrow').fill(long.tomorrow); await onward(page)
   await expect(slip(page)).toBeVisible()
   await page.evaluate(() => {
