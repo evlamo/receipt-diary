@@ -1,0 +1,83 @@
+import { day, expect, heading, onward, open, press, slip, stored, test } from './help.ts'
+
+const date = '2026-12-29'
+const tomorrow = '2026-12-30'
+
+for (const written of [false, true]) test(`a reload across four after only fifteen minutes, ${written ? 'with answers' : 'empty'}`, async ({ page }) => {
+  await open(page, [], { at: '2026-12-30T03:55:00-05:00' })
+  await press(page, 'Check in')
+  await onward(page)
+  if (written) {
+    await page.getByLabel('What went well?').fill('Tuesday words')
+    await onward(page)
+  }
+  await page.clock.setFixedTime(new Date('2026-12-30T04:10:00-05:00'))
+  await page.reload()
+  if (written) {
+    await expect(page.getByRole('dialog', { name: 'Which day is this check-in for?' })).toBeVisible()
+    expect(await stored(page)).toEqual({ [date]: expect.objectContaining({ well: 'Tuesday words' }) })
+  } else {
+    await heading(page, 'Wednesday, December 30')
+    expect(await stored(page)).toEqual({})
+  }
+})
+
+test('Check in reads the clock even before Today gets its next minute tick', async ({ page }) => {
+  await open(page, [], { at: '2026-12-30T03:59:55-05:00' })
+  await heading(page, 'Tuesday, December 29')
+  await page.clock.setFixedTime(new Date('2026-12-30T04:00:00-05:00'))
+  await press(page, 'Check in')
+  await heading(page, 'How was the day?')
+  await expect(page.locator('.where span').first()).toHaveText('Wednesday, December 30')
+  await expect(page.locator('.where')).toBeInViewport({ ratio: 1 })
+  await onward(page)
+  await page.getByLabel('What went well?').fill('Wednesday words')
+  await onward(page)
+  expect(await stored(page)).toEqual({ [tomorrow]: expect.objectContaining({ well: 'Wednesday words' }) })
+})
+
+for (const long of [false, true]) test(`both tab choices are in view before scrolling with ${long ? 'long' : 'short'} answers`, async ({ page, context }) => {
+  const path = `/edit/${date}`
+  const words = long ? 'Some words on a line.\n'.repeat(400) : ''
+  await open(page, [day(date)], { path })
+  await page.getByLabel('What went well?').fill(`${words}First ending`)
+  const other = await context.newPage()
+  await other.goto(`./#${path}`)
+  await other.getByLabel('What went well?').fill(`${words}Second ending`)
+  await press(other, 'Save changes')
+  await expect(slip(other)).toContainText('Second ending')
+  await press(page, 'Save changes')
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toContainText('First ending')
+  await expect(dialog).toContainText('Second ending')
+  for (const title of ['This tab', 'The other tab']) {
+    await expect(dialog.getByRole('heading', { name: title, exact: true })).toBeInViewport({ ratio: 1 })
+  }
+  for (const name of ['Keep this tab’s', 'Keep the other tab’s']) {
+    await expect(dialog.getByRole('button', { name })).toBeInViewport({ ratio: 1 })
+  }
+  if (long) {
+    for (const ending of ['First ending', 'Second ending']) {
+      const line = dialog.getByText(ending, { exact: true })
+      await line.scrollIntoViewIfNeeded()
+      await expect(line).toBeInViewport({ ratio: 1 })
+    }
+  }
+  await press(page, 'Keep the other tab’s')
+  await expect(page.getByLabel('What went well?')).toHaveValue(`${words}Second ending`)
+})
+
+for (const [step, label] of [[2, 'What went well?'], [3, 'What got missed?']] as const) {
+  test(`${label} scrolls inside the box and keeps the warning and Next in view`, async ({ page }) => {
+    await open(page, [], { path: `/check-in/${date}/${step}` })
+    const box = page.getByLabel(label)
+    const text = 'A very long answer.\n'.repeat(1000) + 'Last line'
+    await box.fill(text)
+    await expect(box).toHaveValue(text)
+    await expect(page.getByText(/characters too many/)).toBeInViewport({ ratio: 1 })
+    await expect(page.getByRole('button', { name: 'Next' })).toBeInViewport({ ratio: 1 })
+    expect(await box.evaluate(e => e.scrollHeight > e.clientHeight)).toBe(true)
+    await box.blur()
+    await expect.poll(async () => (await stored(page))[date]?.[step === 2 ? 'well' : 'missed'] === text).toBe(true)
+  })
+}
