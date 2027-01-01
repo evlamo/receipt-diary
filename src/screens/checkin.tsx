@@ -100,7 +100,7 @@ export function CheckIn({ day, step }: { day: string; step: number }) {
 
   return (
     <main id="main" onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && !e.repeat && !(e.target as Element).closest('dialog')) { e.preventDefault(); void next() } }}>
-      <form className="ask" onSubmit={(e) => { e.preventDefault(); void next() }}>
+      <form className="ask" data-question={asks} onSubmit={(e) => { e.preventDefault(); void next() }}>
         <p className="where"><span>{longDay(day, calendarDay(now))}</span><span>{at} of {steps.length}</span></p>
         <h1>{ASK[asks]}</h1>
         {asks === 'numbers' && <Numbers draft={draft} set={set} />}

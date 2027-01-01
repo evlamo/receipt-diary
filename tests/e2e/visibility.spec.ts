@@ -90,6 +90,8 @@ for (const [step, label] of [[2, 'What went well?'], [3, 'What got missed?']] as
     await expect(page.getByText(/characters too many/)).toBeInViewport({ ratio: 1 })
     await expect(page.getByRole('button', { name: 'Next' })).toBeInViewport({ ratio: 1 })
     expect(await box.evaluate(e => e.scrollHeight > e.clientHeight)).toBe(true)
+    // The end of a paste should still be visible when the reasons appear.
+    expect(await box.evaluate(e => e.scrollHeight - e.clientHeight - e.scrollTop)).toBeLessThan(20)
     await box.blur()
     await expect.poll(async () => (await stored(page))[date]?.[step === 2 ? 'well' : 'missed'] === text).toBe(true)
   })
