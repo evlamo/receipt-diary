@@ -154,6 +154,7 @@ dialog li .date { display: block; }
 /* Three buttons are always one under the other. */
 dialog .acts:has(> :nth-child(3)) { flex-direction: column; align-items: stretch; }
 .preview { max-height: 42dvh; overflow: auto; overflow-wrap: anywhere; }
+.bad + .versions { margin-top: 10px; }
 .versions { display: grid; gap: 20px; }
 .versions section { min-width: 0; margin: 0; }
 .versions h3 { font-size: 17px; margin: 0 0 6px; }

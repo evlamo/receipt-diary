@@ -89,11 +89,26 @@ test('a long draft picked over a receipt needs shortening before it can replace 
   await expect(slip(b)).toContainText('Short')
 })
 
+test('a missed long answer in another box takes the printer back to that question', async ({ page, context }) => {
+  await context.addInitScript(() => Object.defineProperty(window, 'BroadcastChannel', { value: undefined }))
+  await open(page, [draft], { path: `/check-in/${date}/4` })
+  const b = await second(page, 3)
+  const text = 'a'.repeat(10001)
+  await b.getByLabel('What got missed?').fill(text)
+  await expect.poll(async () => (await stored(b))[date]?.missed.length).toBe(text.length)
+  await press(page, 'Get receipt')
+  await expect(page.getByLabel('What got missed?')).toHaveValue(text)
+  await expect(page.getByText(/1 character too many/)).toBeVisible()
+  expect((await stored(page))[date]).toMatchObject({ missed: text, printed: null })
+})
+
 test('typing during a slow print leaves the long answer available to correct', async ({ page }) => {
   await open(page, [draft], { path: `/check-in/${date}/4` })
   const release = await printSlowly(page)
   try { await page.getByLabel(tomorrow).fill(long) } finally { await release() }
   await expect(page.getByRole('dialog')).toContainText(tomorrow, { ignoreCase: true })
+  await expect(page.getByRole('dialog')).not.toContainText('another tab')
+  await expect(page.getByRole('button', { name: 'Keep the saved receipt' })).toBeInViewport({ ratio: 1 })
   await press(page, 'Keep this tab’s')
   await expect(page.getByLabel(tomorrow)).toHaveValue(long)
   expect((await stored(page))[date]?.tomorrow).toBe('')
@@ -132,6 +147,13 @@ test('opening a check-in address after a missed restore checks storage before re
   await heading(page, 'What got missed?')
   await page.reload()
   await expect(page.getByLabel('What got missed?')).toBeVisible()
+  // The second tab cached the receipt before the write. Reload straight after the address change.
+  if (b.viewportSize()?.width === 1280) await b.setViewportSize({ width: 1280, height: 860 })
+  await b.bringToFront()
+  await b.clock.setFixedTime(new Date(EVENING))
+  await b.goto(`./#/check-in/${date}/3`)
+  await b.reload()
+  await expect(b.getByLabel('What got missed?')).toBeVisible()
 })
 
 for (const [at, goOn, start] of [['03:59', 'Wednesday', 'Tuesday'], ['04:00', 'Tuesday', 'Wednesday']] as const) {

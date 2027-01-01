@@ -40,7 +40,7 @@ You can't start older days but can finish them from **Receipts**. Travel doesn't
 
 ## Two tabs
 
-Changes to separate answers on the same draft or receipt can go together. If you both change one answer differently, or your words would change a new or replaced receipt, compare the two versions. Pick the whole one you want, not just the line that changed. If only one is printed, either choice keeps a receipt with that print time. If the stored answers change again, you may be asked again.
+Changes to separate answers on the same draft or receipt can go together. If you both change one answer differently, or your words would change a receipt you haven't seen in this tab, compare the two versions. Pick the whole one you want, not just the line that changed. If you pick your draft over a saved receipt, it keeps that receipt's print time. If the stored answers change again, you may be asked again.
 
 ## On the receipt
 
@@ -113,6 +113,7 @@ Version 1 files still restore. Both times are local. An unfinished day has `prin
 | Not saved | Copy your words, then try again |
 | Couldn't read this diary | Check browser storage settings |
 | This was changed in another tab | Compare both versions and pick one |
+| Two versions of this receipt | You typed while the receipt was being saved. Choose your latest words or the saved receipt |
 | This was deleted in another tab | Save it again or leave it deleted. Overlong edits need shortening first |
 | Leave without saving? | Stay to keep editing or leave to discard |
 | Asked your browser to save | Look in downloads. Open the file before deleting anything |

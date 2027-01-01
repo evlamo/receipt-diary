@@ -158,12 +158,12 @@ function Trouble<T extends Saved>({ editor, again, mine, theirs }: { editor: Edi
   const preview = editor.mine
   const long = 'day' in preview && preview.printed && 'day' in p.theirs && needsShortening(preview, p.theirs)
   return (
-    <Dialog title="This was changed in another tab" sudden onClose={stay}>
+    <Dialog title={editor.printedHere ? 'Two versions of this receipt' : 'This was changed in another tab'} sudden onClose={stay}>
       <p>{'day' in preview && scroll ? 'Scroll each receipt to compare. ' : ''}Which version do you want to keep? The other one will be deleted.</p>
-      {long && <p className="bad">To keep this tab’s version, shorten “{ASK[long]}” first. Nothing will be replaced until you save.</p>}
+      {long && <p className="bad">This tab: shorten “{ASK[long]}” before saving.</p>}
       <div className="versions" ref={versions}>
         <Version title="This tab" act="Keep this tab’s" onPick={mine}><Show record={preview} /></Version>
-        <Version title="The other tab" act="Keep the other tab’s" onPick={theirs}><Show record={p.theirs} /></Version>
+        <Version title={editor.printedHere ? 'Saved receipt' : 'The other tab'} act={editor.printedHere ? 'Keep the saved receipt' : 'Keep the other tab’s'} onPick={theirs}><Show record={p.theirs} /></Version>
       </div>
     </Dialog>
   )
