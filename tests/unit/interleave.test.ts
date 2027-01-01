@@ -133,8 +133,10 @@ async function schedule(seed: number, log: string[]) {
     for (const t of tabs) for (const key of fields) {
       const pending = t.words[key]
       if (pending === undefined) continue
-      if (stored?.[key] === pending && !t.editor.pending) delete t.words[key]
-      else assert.equal(t.editor.draft[key], pending, 'lost unsaved words')
+      if (!t.editor.pending) {
+        assert.equal(stored?.[key], pending, 'clean without saving the words')
+        delete t.words[key]
+      } else assert.equal(t.editor.draft[key], pending, 'lost unsaved words')
     }
   }
 }
