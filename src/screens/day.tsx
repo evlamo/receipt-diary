@@ -10,7 +10,7 @@ import { Button, Dialog, Line, Link, stopAtLong, Text } from '../ui/bits.tsx'
 import { useEditor } from '../ui/edit.tsx'
 import { hand } from '../ui/files.ts'
 import { go } from '../ui/router.ts'
-import { get, saved, say, useApp } from '../ui/state.ts'
+import { get, saved, say, tick, useApp } from '../ui/state.ts'
 import { Numbers, Reasons, Things } from './answers.tsx'
 
 /** The day whose receipt was printed a moment ago, so it is fed out once. */
@@ -82,6 +82,13 @@ function DayView({ record }: { record: DayRecord }) {
 export function Today() {
   const { all, now } = useApp()
   const { day, other, late } = choices(now)
+  // Today may still show yesterday until the next minute tick. If the new day already has a
+  // draft or receipt, let Today show it instead of opening a blank check-in over it.
+  const checkIn = () => {
+    tick()
+    const current = choices(get().now).day
+    if (!all!.days[current]) go(`/check-in/${current}/1`)
+  }
   const record = all!.days[day]
   const note = all!.days[shift(day, -1)]?.tomorrow.trim()
   const second = all!.days[other]
@@ -94,7 +101,7 @@ export function Today() {
       {/* The receipt itself carries the date. */}
       <h1 className={record?.printed ? 'hide' : ''}>{tied(day, now)}</h1>
       {!record?.printed && note && <p className="note"><span>From the night before</span><q dir="auto">{note}</q></p>}
-      {record ? <DayView key={day} record={record} /> : <div className="acts"><Button look="main" onClick={() => go(`/check-in/${day}/1`)}>Check in</Button></div>}
+      {record ? <DayView key={day} record={record} /> : <div className="acts"><Button look="main" onClick={checkIn}>Check in</Button></div>}
       {offer && <p className="other"><Link to={second ? resume(second) : `/check-in/${other}/1`}>{second ? 'Continue' : 'Check in for'} {late ? weekday(other) : 'yesterday'}</Link>{older && <small>Older days can’t be added.</small>}</p>}
     </main>
   )

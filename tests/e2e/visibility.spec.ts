@@ -36,6 +36,17 @@ test('Check in reads the clock even before Today gets its next minute tick', asy
   expect(await stored(page)).toEqual({ [tomorrow]: expect.objectContaining({ well: 'Wednesday words' }) })
 })
 
+test('a new day already started before four offers Continue instead of starting over', async ({ page }) => {
+  const draft = day(tomorrow, { printed: null, well: 'Already here', question: 'well' })
+  await open(page, [draft], { at: '2026-12-30T03:59:55-05:00' })
+  await page.clock.setFixedTime(new Date('2026-12-30T04:00:00-05:00'))
+  await press(page, 'Check in')
+  await heading(page, 'Wednesday, December 30')
+  await press(page, 'Continue')
+  await expect(page.getByLabel('What went well?')).toHaveValue(draft.well)
+  expect(await stored(page)).toEqual({ [tomorrow]: draft })
+})
+
 for (const long of [false, true]) test(`both tab choices are in view before scrolling with ${long ? 'long' : 'short'} answers`, async ({ page, context }) => {
   const path = `/edit/${date}`
   const words = long ? 'Some words on a line.\n'.repeat(400) : ''
