@@ -34,14 +34,19 @@ export async function readAll(): Promise<All> {
 
 const isDayRecord = (r: Saved): r is DayRecord => 'day' in r
 
+/** What the question about two versions shows: everything but the prompt and the time of printing. */
+const sameWords = (a: Saved, b: Saved | null): boolean =>
+  !!b && same({ ...a, question: undefined, printed: undefined }, { ...b, question: undefined, printed: undefined })
+
 export type Outcome<T> = { ok: true; now: T } | { ok: false; theirs: T | null }
 
 /**
  * Writes the fields in which `next` differs from `seen`, in one step that no other tab can get between.
  * `seen` is the record as this tab last knew it, or null if it knew of none. If another tab changed one of those
  * same fields since, or deleted the record, nothing is written and the stored record comes back instead.
+ * `picked` means the person chose between two versions on screen: then any change since `seen` counts, in every field.
  */
-export async function change<T extends Saved>(next: T, seen: T | null, expectDiary = false, reviving = false): Promise<Outcome<T>> {
+export async function change<T extends Saved>(next: T, seen: T | null, expectDiary = false, picked = false): Promise<Outcome<T>> {
   const table = isDayRecord(next) ? 'days' : 'me'
   const key = isDayRecord(next) ? next.day : next.key
   const blank = (isDayRecord(next) ? blankDay(next.day) : blankMe()) as T
@@ -52,7 +57,7 @@ export async function change<T extends Saved>(next: T, seen: T | null, expectDia
   if (!stored && (seen || (expectDiary && !await t.objectStore('me').count() && !await t.objectStore('days').count()))) {
     await t.done; return { ok: false, theirs: null }
   }
-  if (stored && (reviving || (seen && isDayRecord(seen) && isDayRecord(stored) && seen.printed && !stored.printed))) {
+  if (stored && ((picked && !sameWords(stored, seen)) || (seen && isDayRecord(seen) && isDayRecord(stored) && seen.printed && !stored.printed))) {
     await t.done; return { ok: false, theirs: stored }
   }
 

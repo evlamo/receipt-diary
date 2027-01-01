@@ -202,6 +202,41 @@ test('the version picked is kept whole, also where only the other tab changed an
   }
 })
 
+test('a second change while the question is open is shown before a pick can remove anything', async () => {
+  const first = day({ well: 'old', missed: 'Expense report', printed: '2026-12-29T21:41' })
+  for (const missed of ['Replaced', '']) {
+    await wipe(); await put(first)
+    const mine = new Editor(blankDay(DAY), first).set({ well: 'This well' })
+    const other = new Editor(blankDay(DAY), first).set({ well: 'Other well' })
+    await other.save()
+    expect(await mine.save()).toBe(false)
+    const shown = mine.draft
+    await other.set({ missed }).save()
+    expect(await mine.keepMine()).toBe(false)
+    expect(mine.problem).toMatchObject({ kind: 'conflict', theirs: { well: 'Other well', missed } })
+    expect(await stored()).toMatchObject({ well: 'Other well', missed })
+    expect(await mine.keepMine()).toBe(true)
+    expect(await stored()).toEqual(shown)
+    // The pick is over: separate answers go together again without a question.
+    await new Editor(blankDay(DAY), shown).set({ tomorrow: 'Call' }).save()
+    expect(await mine.set({ well: 'Later' }).save()).toBe(true)
+    expect(await stored()).toMatchObject({ well: 'Later', tomorrow: 'Call' })
+  }
+})
+
+test('the same for the settings', async () => {
+  const me: Me = { key: 'me', name: 'Sam', things: ['Guitar', '', ''] }
+  await new Editor(blankMe(), null).set(me).save()
+  const mine = new Editor<Me>(blankMe(), me).set({ name: 'Mine' })
+  const other = new Editor<Me>(blankMe(), me).set({ name: 'Other' })
+  await other.save()
+  expect(await mine.save()).toBe(false)
+  await other.set({ things: ['', '', ''] }).save()
+  expect(await mine.keepMine()).toBe(false)
+  expect(await mine.keepMine()).toBe(true)
+  expect((await readAll()).me).toMatchObject({ name: 'Mine', things: ['Guitar', '', ''] })
+})
+
 test('a check-in kept over a receipt printed in the other tab stays printed', async () => {
   const first = day({ well: 'old' })
   await put(first)

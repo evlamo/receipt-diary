@@ -9,9 +9,9 @@ export class Editor<T extends Saved> {
   problem: Problem<T> | null = null
   private base: T | null
   private kept = false
-  private reviving = false
+  private picked = false
   private running: Promise<boolean> | null = null
-  private readonly write: (next: T, seen: T | null, expectDiary: boolean, reviving: boolean) => Promise<Outcome<T>>
+  private readonly write: (next: T, seen: T | null, expectDiary: boolean, picked: boolean) => Promise<Outcome<T>>
   private readonly blank: T
   expectDiary = false
   hold: (draft: T) => boolean = () => false
@@ -47,9 +47,9 @@ export class Editor<T extends Saved> {
       const sent = this.draft
       if (this.hold(sent)) return false
       try {
-        const r = await this.write(sent, this.base, this.expectDiary, this.reviving)
+        const r = await this.write(sent, this.base, this.expectDiary, this.picked)
         if (!r.ok) { this.problem = { kind: 'conflict', theirs: r.theirs }; return false }
-        this.reviving = false
+        this.picked = false
         this.problem = null
         this.base = r.now
         this.draft = merge(r.now, sent, this.draft)
@@ -93,9 +93,10 @@ export class Editor<T extends Saved> {
   keepMine(): Promise<boolean> {
     if (this.problem?.kind === 'conflict') {
       const { theirs } = this.problem
-      this.reviving = !theirs
+      this.picked = true
       if (theirs) {
         // The whole version on screen, also where only the other tab changed an answer.
+        // `picked` stops the save if the other version is no longer the one that was shown.
         // A receipt printed there stays printed.
         if ('printed' in this.draft && 'printed' in theirs && !this.draft.printed) this.draft = { ...this.draft, printed: theirs.printed }
       }
@@ -114,7 +115,7 @@ export class Editor<T extends Saved> {
   }
 
   reset(): void {
-    this.kept = this.reviving = false
+    this.kept = this.picked = false
     this.draft = this.base ?? this.blank
     this.problem = null
   }
