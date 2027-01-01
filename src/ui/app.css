@@ -147,10 +147,21 @@ dialog h2 { margin-bottom: 10px; font-size: 21px; line-height: 1.25; text-wrap: 
 /* Three buttons are always one under the other. */
 dialog .acts:has(> :nth-child(3)) { flex-direction: column; align-items: stretch; }
 .preview { max-height: 42dvh; overflow: auto; overflow-wrap: anywhere; }
-.versions { display: grid; gap: 28px; }
-.versions section { margin: 0; }
-.versions .btn { width: 100%; margin-top: 18px; }
-.versions .slip { margin-top: 8px; }
+.versions { display: grid; gap: 20px; }
+.versions section { min-width: 0; margin: 0; }
+.versions h3 { font-size: 17px; margin: 0 0 6px; }
+.versions .preview { max-height: 23dvh; }
+.versions .btn { width: 100%; margin-top: 10px; }
+/* Leave room for the answers above the fold in each scrollable receipt. */
+.versions .slip { filter: none; }
+.versions .paper { padding: 16px; }
+.versions .title { display: none; }
+@media (min-width: 800px) {
+  dialog:has(.versions) { width: 766px; }
+  .versions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .versions section { display: grid; grid-template-rows: auto 1fr auto; }
+  .versions .preview { max-height: 54dvh; }
+}
 
 /* On a phone, buttons that don't fit beside each other are stacked, all of one width. */
 @media (max-width: 519px) {

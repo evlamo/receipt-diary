@@ -143,7 +143,7 @@ function Trouble<T extends Saved>({ editor, again, mine, theirs }: { editor: Edi
   }
   return (
     <Dialog title="This was changed in another tab" onClose={stay}>
-      <p>Which version do you want to keep?</p>
+      <p>{'day' in editor.draft ? 'Scroll each receipt to compare. Which version do you want to keep?' : 'Which version do you want to keep?'}</p>
       <div className="versions">
         <Version title="This tab" act="Keep this tab’s" onPick={mine}><Show record={editor.draft} /></Version>
         <Version title="The other tab" act="Keep the other tab’s" onPick={theirs}><Show record={p.theirs} /></Version>
@@ -152,7 +152,13 @@ function Trouble<T extends Saved>({ editor, again, mine, theirs }: { editor: Edi
   )
 }
 
-const Version = ({ title, act, onPick, children }: { title: string; act: string; onPick: () => void; children: ReactNode }) => <section><h3>{title}</h3>{children}<Button onClick={onPick}>{act}</Button></section>
+const Version = ({ title, act, onPick, children }: { title: string; act: string; onPick: () => void; children: ReactNode }) => (
+  <section>
+    <h3>{title}</h3>
+    <div className="preview" tabIndex={0} role="region" aria-label={title}>{children}</div>
+    <Button onClick={onPick}>{act}</Button>
+  </section>
+)
 
 const Show = ({ record }: { record: Saved }) => ('day' in record
   ? <Slip receipt={receiptOf(record as DayRecord, '')} />
