@@ -288,6 +288,21 @@ test('a check-in kept over a receipt printed in the other tab stays printed', as
   expect(await stored()).toMatchObject({ well: 'This well', missed: '', printed: '2026-12-29T21:41' })
 })
 
+test('a pick is asked again when the other version became a receipt in the meantime', async () => {
+  const first = day({ well: 'old' })
+  await put(first)
+  const mine = new Editor(blankDay(DAY), first).set({ well: 'This well' })
+  const other = new Editor(blankDay(DAY), first).set({ well: 'Other well' })
+  await other.save()
+  expect(await mine.save()).toBe(false)
+  await other.set({ printed: '2026-12-29T21:41' }).save()
+  expect(await mine.keepMine()).toBe(false)
+  expect(mine.problem).toMatchObject({ kind: 'conflict', theirs: { well: 'Other well', printed: '2026-12-29T21:41' } })
+  expect(await stored()).toMatchObject({ well: 'Other well', printed: '2026-12-29T21:41' })
+  expect(await mine.keepMine()).toBe(true)
+  expect(await stored()).toMatchObject({ well: 'This well', printed: '2026-12-29T21:41' })
+})
+
 // Backup
 
 const me = (c: Partial<Me> = {}): Me => ({ ...blankMe(), ...c })

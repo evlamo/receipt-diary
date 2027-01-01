@@ -34,9 +34,8 @@ export async function readAll(): Promise<All> {
 
 const isDayRecord = (r: Saved): r is DayRecord => 'day' in r
 
-/** What the question about two versions shows: everything but the prompt and the time of printing. */
-const sameWords = (a: Saved, b: Saved | null): boolean =>
-  !!b && same({ ...a, question: undefined, printed: undefined }, { ...b, question: undefined, printed: undefined })
+/** What the question about two versions shows: every answer and the time of printing, but not which screen comes next. */
+const looksSame = (a: Saved, b: Saved | null): boolean => !!b && same({ ...a, question: undefined }, { ...b, question: undefined })
 
 export type Outcome<T> = { ok: true; now: T } | { ok: false; theirs: T | null }
 
@@ -57,7 +56,7 @@ export async function change<T extends Saved>(next: T, seen: T | null, expectDia
   if (!stored && (seen || (expectDiary && !await t.objectStore('me').count() && !await t.objectStore('days').count()))) {
     await t.done; return { ok: false, theirs: null }
   }
-  if (stored && ((picked && !sameWords(stored, seen)) || (seen && isDayRecord(seen) && isDayRecord(stored) && seen.printed && !stored.printed))) {
+  if (stored && ((picked && !looksSame(stored, seen)) || (seen && isDayRecord(seen) && isDayRecord(stored) && seen.printed && !stored.printed))) {
     await t.done; return { ok: false, theirs: stored }
   }
 

@@ -94,6 +94,8 @@ export function Today() {
     if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
     e.preventDefault()
     tick()
+    // A check-in that was started before opens however old it is, as it does from Receipts.
+    if (second) { go(resume(second)); return }
     const current = choices(get().now)
     const meant = late || current.late ? other : current.other
     const saved = all!.days[meant]

@@ -190,6 +190,48 @@ test('a day that got too old while the page was open is not swapped for another 
   expect(await stored(page)).toEqual({})
 })
 
+for (const at of ['2026-12-30T00:01:00-05:00', '2026-12-30T10:00:00-05:00']) test(`Continue on a page left open opens the check-in it named, at ${at.slice(11, 16)}`, async ({ page }) => {
+  const draft = day('2026-12-28', { printed: null, well: 'Monday words', question: 'well' })
+  await open(page, [draft], { at: '2026-12-29T22:00:00-05:00' })
+  await expect(page.getByRole('link', { name: 'Continue yesterday' })).toBeVisible()
+  await page.clock.setFixedTime(new Date(at))
+  await page.getByRole('link', { name: 'Continue yesterday' }).click()
+  await expect(page.locator('.where span').first()).toHaveText('Monday, December 28')
+  await expect(page.getByLabel('What went well?')).toHaveValue('Monday words')
+  expect(await stored(page)).toEqual({ '2026-12-28': draft })
+})
+
+test('a check-in that became a receipt in the other tab is shown before the pick counts', async ({ page, context }) => {
+  const draft = day(date, { printed: null, well: 'old', question: 'well' })
+  await open(page, [draft], { path: `/check-in/${date}/2` })
+  const other = await context.newPage()
+  await other.goto('./')
+  // Written straight to the storage, as by a tab whose message got lost.
+  const store = (record: unknown) => other.evaluate((record) => new Promise<void>((done, fail) => {
+    const o = indexedDB.open('receipts')
+    o.onerror = fail
+    o.onsuccess = () => {
+      const t = o.result.transaction('days', 'readwrite')
+      t.objectStore('days').put(record)
+      t.oncomplete = () => { o.result.close(); done() }
+    }
+  }), record)
+  const theirs = { ...draft, well: 'Other well' }
+  const printed = `${date}T21:41`
+  await store(theirs)
+  await page.getByLabel('What went well?').fill('This well')
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toContainText('Other well')
+  await expect(dialog).not.toContainText('9:41 PM')
+  await store({ ...theirs, printed })
+  await press(page, 'Keep this tab’s')
+  await expect(dialog).toContainText('9:41 PM')
+  expect((await stored(page))[date]).toMatchObject({ well: 'Other well', printed })
+  await press(page, 'Keep this tab’s')
+  await expect(dialog).toHaveCount(0)
+  expect((await stored(page))[date]).toMatchObject({ well: 'This well', printed })
+})
+
 test('a page left open overnight starts yesterday, not the day before it', async ({ page }) => {
   await open(page, [], { at: '2026-12-29T22:00:00-05:00' })
   await expect(page.getByRole('link', { name: 'Check in for yesterday' })).toBeVisible()

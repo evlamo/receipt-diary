@@ -15,7 +15,7 @@ What changed in Receipts, newest first.
 - Stress is written in words on the receipt, such as "high, 4 / 5"
 - **Why?** says when one reason stands for a whole list
 - The screens say how far back a check-in can go, and that clearing the browser deletes the diary
-- **Keep this tab's** keeps the whole version it shows. Before, an answer changed only in the other tab could replace yours. If anything in the other version changes while you decide, both are shown again
+- **Keep this tab's** keeps the whole version it shows. Before, an answer changed only in the other tab could replace yours. If an answer in the other version changes while you decide, or it becomes a receipt, both are shown again
 - On a page left open overnight, **Check in for yesterday** no longer starts the day before yesterday. If midnight passed and the day you meant is now too old to add, the page says so. Look at the dates it shows before you press again
 - The question about which day you mean no longer takes the keys you are typing
 - Settings says that it saves by itself, and **Week** counts personal things in days
