@@ -110,9 +110,10 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
    The receipt fades out above it, so no line looks cut. The margin lets its end scroll clear of the fade. */
 .acts.bar { position: sticky; bottom: 0; z-index: 1; margin: 56px -20px 0; padding: 12px 20px; background: var(--desk); }
 .acts.bar::before { content: ""; position: absolute; inset: auto 0 100%; height: 56px; background: linear-gradient(to top, var(--desk) 14px, transparent); pointer-events: none; }
-  .acts.bar p { flex-basis: 100%; margin: 0; text-align: center; font-size: 15px; }
+.acts.bar p { flex-basis: 100%; margin: 0; text-align: center; font-size: 15px; }
 main:has(.bar) { padding-bottom: 12px; }
-body:has(.bar) .toast { bottom: 88px; }
+body:has(.bar) .toast { bottom: 88px; z-index: 2; }
+body:has(.bar p) .toast { position: static; order: -1; }
 .today .other small { display: block; }
 .again { margin-left: -12px; }
 

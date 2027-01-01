@@ -71,7 +71,7 @@ export function Settings() {
       )}
       <section>
         <h2>Privacy</h2>
-        <p>Nothing you write leaves this browser. Anyone who uses this browser can read it.</p>
+        <p>Entries stay in this browser unless you export them. Anyone who uses this browser can read them.</p>
         <p><a href="./licenses.txt">Licenses</a></p>
       </section>
       {deleting && (

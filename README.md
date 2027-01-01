@@ -1,6 +1,6 @@
 # Receipts
 
-A few short questions at the end of the day, printed like a store receipt. Everything stays in your browser.
+A few short questions at the end of the day, printed like a store receipt. Entries stay in your browser unless you export them.
 
 <p align="center"><img src="docs/images/receipt.png" width="380" alt="A store receipt with torn edges. Tuesday, December 29, 2026. Mood 4 out of 5, energy 2, focus 3, stress 2. Went well: long walk before work, soup came out right. Missed: expense report, why: put it off. Guitar: partly. A walk: yes. For tomorrow: expense report before ten. Total: 1 day. Nothing owed for this day. A barcode."></p>
 
@@ -11,7 +11,7 @@ It is for people who want to end the day by looking at it for a minute, and don'
 ## What it does
 
 1. **Asks two things once.** A name for the receipt, and up to three things of your own to ask about each night, such as "Guitar". You can skip both.
-2. **Checks in with you in the evening.** Four or five short screens. Every question can be skipped, and every answer is saved as you give it.
+2. **Checks in with you in the evening.** Four or five short screens. Skip any question. The page tries to save as you go. Copy your words if a save fails.
 3. **Gives you the receipt.** It repeats what you wrote, in your words. You can save it as a picture.
 4. **Keeps past receipts.** Open, edit or delete any of them.
 5. **Shows the week.** What the receipts say, side by side. No averages, trends or guesses about causes.
@@ -45,7 +45,7 @@ The diary day starts at 4:00 local time. Check the date above the question. Afte
 - There is no server, account, tracking or AI. The built page tells the browser to refuse every address but its own.
 - Your days are kept in this browser, on this device, and **anyone who uses this browser can read them**. There is no lock.
 - **A backup is a readable file.** So is a saved picture. Keep them where you would keep a diary.
-- **Delete everything** empties the page and its database. The browser may still leave traces of the old text in its own files on disk for a while, which somebody with the right tools could read. The page can't reach those files.
+- **Delete everything** clears stored days and settings. Check other tabs for open drafts. Downloads and traces in browser files may remain.
 - You can check this: load the page once, turn off the internet, and use it. It works the same.
 
 ## Limits

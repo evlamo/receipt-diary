@@ -39,11 +39,13 @@ function DayView({ record }: { record: DayRecord }) {
     return () => { current = false }
   }, [receipt, record.printed])
   const image = plan?.source === receipt ? plan.image : undefined
+  const [message, report] = useState('')
   const what = record.printed ? 'receipt' : 'check-in'
 
   const savePicture = async () => {
     if (!image) return
-    try { say(await hand(await picture(image), `receipt-${record.day}.png`, true)) } catch { say('Couldn’t prepare or request this picture. Try a screenshot.') }
+    report('')
+    try { report(await hand(await picture(image), `receipt-${record.day}.png`, true)) } catch { report('Couldn’t prepare or request this picture. Try a screenshot.') }
   }
   const destroy = async (seen: DayRecord) => {
     setAsking(null)
@@ -53,13 +55,14 @@ function DayView({ record }: { record: DayRecord }) {
       if (!gone) { say('Not deleted. It was changed in another tab, so look at it again first.'); return }
       say(`Deleted the ${what} for ${name}`)
       go('/', { replace: true })
-    } catch { say('This browser could not delete it. Nothing was changed.') }
+    } catch { say('Couldn’t confirm the deletion. Check the diary before trying again.') }
   }
 
   return (
     <>
       {record.printed ? <Slip receipt={receipt} fresh={isFresh} /> : <p>Not finished yet.</p>}
       <div className={record.printed ? 'acts mid bar' : 'acts mid'}>
+        {record.printed && message && <p role="status">{message}</p>}
         {image?.shortened && <p className="hint">Long answers will be shortened in the picture only.</p>}
         {image === null && <p>Couldn’t prepare the picture. Try a screenshot.</p>}
         {record.printed ? <Button look="main" disabled={!image} onClick={() => void savePicture()}>Save picture</Button> : <Button look="main" onClick={() => go(resume(record))}>Continue</Button>}

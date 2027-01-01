@@ -36,7 +36,7 @@ Nothing is changed when a file is refused.
 | Message | What to do |
 |---|---|
 | "This isn't a Receipts backup, or part of it is missing" | The file may be incomplete or from another app. Check the name and date or try an older copy |
-| "This backup was made by a newer version" | Reload the page to get the newest version, then try again |
+| "This backup needs a newer version" | Check for an update before trying again |
 | "This backup is damaged", with a day | Something in that day doesn't fit, often because the file was edited by hand. Use an older copy, or fix that day with the [file format](reference.md#backup-and-restore) beside you |
 
 ## The day is wrong

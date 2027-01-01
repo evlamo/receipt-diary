@@ -20,7 +20,7 @@ export function Welcome() {
         <p>A short evening diary, printed like a store receipt. Good day or bad, the total is always one day.</p>
         <div className="acts"><Button look="main" onClick={() => go('/first/1')}>Start</Button></div>
         <ul className="plain">
-          <li>Everything stays in this browser. Anyone who uses this browser can read it.</li>
+          <li>Your diary stays in this browser unless you export it. Anyone who uses this browser can read it.</li>
           <li>Clearing this browser’s data deletes your receipts, so save a backup now and then.</li>
           <li>This is a diary, not medical or mental health help.</li>
         </ul>

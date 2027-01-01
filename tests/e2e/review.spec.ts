@@ -128,6 +128,7 @@ test('7. ten thousand lines: warn before export, keep full width and the short a
   expect(png.readUInt32BE(20)).toBeLessThanOrEqual(14_000)
   const ink = await page.evaluate(() => (window as unknown as { ink: string[] }).ink.join(' '))
   expect(ink).toMatch(/shortened/i); expect(ink).toContain('Final line'); expect(ink).toContain('TOTAL')
+  await expect(page.getByText(/Asked your browser.*downloads/)).toBeInViewport({ ratio: 1 })
   expect((await stored(page))[date]).toMatchObject(long)
 })
 
@@ -144,6 +145,21 @@ test('8. plain restore also checks the preview inside the write', async ({ page 
   expect(Object.keys(await stored(page))).toEqual(['2026-12-28', date])
   await press(page, 'Keep what is here')
   await expect.poll(() => stored(page)).toMatchObject({ [date]: { well: 'New edit' }, '2026-12-30': {} })
+})
+
+test('the other copy disappears while the choice is open', async ({ page }) => {
+  await open(page, [record], { path: edit })
+  await box(page).fill('My correction')
+  const other = await tab(page, edit)
+  await box(other).fill('Second correction'); await press(other, 'Save changes')
+  await expect(slip(other)).toContainText('Second correction')
+  await press(page, 'Save changes')
+  await expect(dialog(page)).toContainText('Second correction')
+  await erase(other)
+  await press(page, 'Keep the other tab’s')
+  await expect(dialog(page)).toContainText(/deleted.*My correction/is)
+  await press(page, 'Save it again')
+  await expect(slip(page)).toContainText('My correction')
 })
 
 test('a wipe after the warning stops at a later edit', async ({ page }) => {

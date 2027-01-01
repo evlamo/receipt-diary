@@ -39,7 +39,7 @@ export function readBackup(source: string): Backup {
   let o: unknown
   try { o = JSON.parse(source) } catch { o = null }
   if (!isObject(o) || o.app !== 'receipts' || typeof o.version !== 'number') throw new BadBackup('This isn’t a Receipts backup, or part of it is missing. Nothing was changed.')
-  if (o.version > VERSION) throw new BadBackup('This backup was made by a newer version of Receipts. Reload the page to get that version, then try again. Nothing was changed.')
+  if (o.version > VERSION) throw new BadBackup('This backup needs a newer version of Receipts. Nothing was changed.')
   if (o.version !== 1 && o.version !== VERSION) damaged('its version')
   if (!Array.isArray(o.days)) damaged('its list of days')
   const days = o.days.map((d: unknown, i) => readDay(d, i))
