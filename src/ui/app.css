@@ -67,6 +67,8 @@ textarea { min-height: 128px; max-height: 38dvh; overflow-y: auto; resize: none;
 input[type=text]:focus-visible, textarea:focus-visible { outline-offset: -1px; border-radius: 8px; }
 fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .three { margin-top: 22px; }
+.settings .three + .hint { margin-top: 14px; }
+.hint + .month { margin-top: 26px; }
 
 .pick { margin-top: 18px; }
 .pick legend { float: left; padding: 0; font-weight: 650; overflow-wrap: anywhere; }
@@ -115,6 +117,7 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .acts.bar p { flex-basis: 100%; margin: 0; text-align: center; font-size: 15px; }
 main:has(.bar) { padding-bottom: 12px; }
 body:has(.bar) .toast { bottom: 88px; z-index: 2; }
+body:has(.toast p) .bar:not(:has(p)) { margin-top: 112px; }
 body:has(.bar p) .toast { position: static; order: -1; }
 .today .other small { display: block; }
 .again { margin-left: -12px; }

@@ -59,7 +59,7 @@ export function Settings() {
       {dialogs}
       <section>
         <h2>Backup</h2>
-        <p>Your receipts and settings live here. Clearing this browser’s data deletes them. A backup includes saved changes only. Anyone who opens it can read it.</p>
+        <p>Your receipts and settings live here. Clearing this browser’s data deletes them. A backup copies what’s saved in this browser. Unsaved edits in other tabs aren’t included. Anyone who opens it can read it.</p>
         <div className="acts"><Button look="main" disabled={!some} onClick={async () => { if (await ready()) report(await backup()) }}>Save a backup</Button><Restore /></div>
         {message && !deleting && <FileNote message={message} />}
       </section>
@@ -78,7 +78,7 @@ export function Settings() {
       {deleting && (
         <Dialog title="Delete everything?" onClose={() => setDeleting(null)}>
           <p>{countAtOpen ? `${count(countAtOpen)} and your settings` : 'Your settings'} will be gone from this browser. This can’t be undone.</p>
-          <p>Receipts can’t check whether you have a backup. Open your backup file first and look for your entries.</p>
+          <p>This page can’t check whether you have a backup. Open your backup file first and look for your entries.</p>
           {message && <FileNote message={message} />}
           <div className="acts"><Button look="main" onClick={() => setDeleting(null)}>Keep everything</Button><Button onClick={async () => report(await backup())}>Save a backup first</Button><Button look="danger" onClick={() => void destroy()}>Delete everything</Button></div>
         </Dialog>
