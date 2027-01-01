@@ -42,9 +42,16 @@ function screen(path: string, app: ReturnType<typeof useApp>): ReactNode {
 
 /** Decided once, when the screen opens. After that a check-in keeps its day while the clock moves on, or while another tab deletes it. */
 function Opened({ day, step }: { day: string; step: number }) {
-  const { all } = useApp()
+  const { all, blocked } = useApp()
   const started = all!.me || Object.keys(all!.days).length
-  const first = useRef(all!.days[day]?.printed ? `/receipt/${day}` : started && allowed(day, day in all!.days, new Date()) ? null : '/')
+  // An address can arrive before news of a restore. Recheck a cached receipt
+  // before replacing the address, or even Reload will open the wrong screen.
+  const cached = useRef(all!.days[day]?.printed ? all : null)
+  const checking = cached.current === all && !blocked
+  useEffect(() => { if (checking) void refresh() }, [checking])
+  const first = useRef<string | null | undefined>(undefined)
+  if (checking) return null
+  if (first.current === undefined) first.current = all!.days[day]?.printed ? `/receipt/${day}` : started && allowed(day, day in all!.days, new Date()) ? null : '/'
   if (first.current === '/' && !started) return <Welcome />
   return first.current === null ? <CheckIn day={day} step={step} /> : <Go to={first.current} />
 }
