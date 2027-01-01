@@ -4,8 +4,8 @@ What changed in Receipts, newest first.
 
 ## Not released yet
 
-- Long answers hold 10,000 characters instead of 400. No box cuts a text any more: a text that is too long stays whole, and the page says by how much
-- Coming back to an open check-in on a later day asks which day it is for
+- Long answers hold 10,000 characters instead of 400. The box scrolls without cutting the text, and the page says how much is over the limit
+- After a break of at least 30 minutes across 4:00, an empty check-in returns to **Today**. With answers, the page asks which day you mean. Reloading after the day changes does the same even after a shorter break
 - **Print receipt** is now **Get receipt**
 - **Restore a backup** opens the file picker right on the first screen
 - **Save picture**, **Edit** and **Delete** stay at the foot of the window. The receipt fades out above them, so no line looks cut in half

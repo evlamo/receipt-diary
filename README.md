@@ -38,7 +38,7 @@ These steps have been run on a Mac only. The build is written to work with Windo
 
 Open it when the day is done. A check-in should take under two minutes, though nobody has been timed. **Continue** returns to the last saved question. Older check-ins may open one question ahead. Use **Back** to see the last answer.
 
-The diary day starts at 4:00 local time. Check the date above the question. After a break of at least 30 minutes across that boundary, an empty form goes to **Today**. With answers, it asks which day you mean.
+The diary day starts at 4:00 local time. Check the date above the question. If your break spans 4:00 and lasts at least 30 minutes, an empty check-in returns to **Today**. If you answered anything, the page asks which day you mean. Reloading after the day changes does the same, even after a shorter break.
 
 ## Privacy
 

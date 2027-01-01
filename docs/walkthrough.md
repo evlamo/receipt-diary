@@ -39,7 +39,7 @@ Write as much as you like. One answer holds 10,000 characters, and if you go ove
 
 Pause to let the page save. **Continue** opens the last saved question. If a save fails, copy your words before closing.
 
-After at least 30 minutes away across 4:00, an empty check-in returns to **Today**. Otherwise pick a day. Your earlier answers stay with their original date.
+If you take a break of at least 30 minutes across 4:00, an empty check-in returns to **Today**. If you wrote something, the page asks which day you mean. Reloading after the day changes does the same even after a shorter break. Your answers stay on their original date.
 
 ## The receipt
 

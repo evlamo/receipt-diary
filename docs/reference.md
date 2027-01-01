@@ -34,7 +34,7 @@ Long text stays in the box. An emoji can count as several characters. Check-ins 
 | Midnight to 3:59 | Yesterday | Today, if it has no receipt |
 | 4:00 to 23:59 | Today | Yesterday, if neither day has a receipt |
 
-Check the date above the question. The date stays put while you write. After at least 30 minutes away across the start of a new diary day, an empty form returns to **Today**. With answers, choose whether to continue that date or open the new day. Earlier answers stay on their original date.
+Check the date above the question. The date stays put while you write. After a break of at least 30 minutes across 4:00, an empty check-in returns to **Today**. If you answered anything, the page asks whether to continue that date or open the new day. Reloading after the day changes does the same, however short the break. Earlier answers stay on their original date.
 
 You can't start older days but can finish them from **Receipts**. Travel doesn't move an entry.
 

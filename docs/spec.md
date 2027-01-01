@@ -43,7 +43,7 @@ No box cuts a long answer. The page says how much is over the limit. Check-ins t
 
 The diary day starts at 4:00 local time. Before that, the main date is yesterday and the new day is offered if unfinished. After that, yesterday is offered only while neither day has a receipt. Older days can't be started. Existing drafts can be finished later.
 
-A check-in keeps its date while in use. After at least 30 minutes away across a day change, an empty form returns to Today. With answers, the page asks which day to continue. It never moves earlier answers.
+Check in reads the clock when pressed. An open check-in keeps its date while in use. After a break of at least 30 minutes across 4:00, an empty form returns to Today. With answers, the page asks which day to continue. Reloading after the day changes does the same without the 30-minute wait. Earlier answers never move.
 
 ## The receipt
 
