@@ -1,6 +1,6 @@
 import type { Receipt } from '../rules/receipt.ts'
 
-/** The printed lines of a receipt, top to bottom. The page and the picture are both made from this one list, so they can't differ. */
+/** The printed lines of a receipt, top to bottom. The page and the picture start from this same list. */
 export type Row =
   | { kind: 'title' | 'center' | 'head' | 'text'; text: string }
   | { kind: 'pair' | 'total' | 'why'; left: string; right: string }

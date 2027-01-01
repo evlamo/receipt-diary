@@ -1,9 +1,9 @@
 import { bars } from '../rules/barcode.ts'
 import type { Receipt } from '../rules/receipt.ts'
-import { rowsOf } from './rows.ts'
+import { rowsOf, type Row } from './rows.ts'
 
 const WIDTH = 1080
-/** Phones refuse to draw much more than this. A longer receipt is drawn smaller, and never cut. */
+/** Keep the type at full size, even at the height limit. */
 const TALLEST = 14_000
 
 const INK = '#1d1f24'
@@ -42,7 +42,7 @@ export function wrap(text: string, width: number, measure: (s: string) => number
 const rtl = (text: string) => /[\p{Script=Hebrew}\p{Script=Arabic}\p{Script=Syriac}\p{Script=Thaana}\p{Script=Nko}]/u.test(/\p{L}/u.exec(text)?.[0] ?? '')
 
 /** Goes through the receipt once. Without `paint` it only measures. */
-function lay(c: CanvasRenderingContext2D, r: Receipt, paint: boolean): number {
+function lay(c: CanvasRenderingContext2D, rows: Row[], paint: boolean): number {
   let y = EDGE + 92
   const put = (text: string, x: number, align: CanvasTextAlign, at = y) => { if (paint) { c.textAlign = align; c.fillText(text, x, at) } }
   const block = (text: string, size: number, x: number, width: number, align: CanvasTextAlign) => {
@@ -50,7 +50,7 @@ function lay(c: CanvasRenderingContext2D, r: Receipt, paint: boolean): number {
     c.direction = rtl(text) ? 'rtl' : 'ltr'
     for (const l of wrap(text, width, (s) => c.measureText(s).width)) { y += size * 1.38; put(l, x, align, y - size * 0.38) }
   }
-  rowsOf(r).forEach((row, i, all) => {
+  rows.forEach((row, i, all) => {
     switch (row.kind) {
       case 'title': block(row.text.toUpperCase(), SIZE.title, WIDTH / 2, INNER, 'center'); y -= 14; break
       case 'center': block(row.text, SIZE.center, WIDTH / 2, INNER, 'center'); break
@@ -104,22 +104,59 @@ function paper(c: CanvasRenderingContext2D, height: number): void {
   c.restore()
 }
 
-/** The receipt as a PNG, 1080 pixels wide unless it is extremely long. */
-export async function picture(r: Receipt): Promise<Blob> {
+/** Measure before enabling Save picture. Never shorten the receipt on the page. */
+export async function prepare(r: Receipt) {
   await document.fonts.load(font(48), 'Aé')
+  const c = document.createElement('canvas').getContext('2d')
+  if (!c) throw new Error('no canvas')
+  const rows = rowsOf(r)
+  const height = Math.ceil(lay(c, rows, false))
+  if (height <= TALLEST) return { rows, height, shortened: false }
+
+  // Group wrapped lines by answer. Give short answers all their space first.
+  const parts: Row[][] = []
+  let answer: Row[] | undefined
+  c.font = font(SIZE.text)
+  for (const row of rows) {
+    if (row.kind !== 'text') { answer = undefined; parts.push([row]); continue }
+    if (!answer) { answer = []; parts.push(answer) }
+    c.direction = rtl(row.text) ? 'rtl' : 'ltr'
+    for (const text of wrap(row.text, INNER - 48, s => c.measureText(s).width)) answer.push({ kind: 'text', text })
+  }
+  parts.splice(2, 0, [{ kind: 'center', text: 'Long answers shortened' }])
+  const answers = parts.filter(p => p[0]?.kind === 'text')
+  const fixed = () => lay(c, parts.filter(p => !answers.includes(p)).flat(), false)
+  const space = () => Math.floor((TALLEST - fixed()) / (SIZE.text * 1.38))
+  // An old file may have many more personal things than the three in Settings.
+  while (space() < answers.length) {
+    const last = parts.findLastIndex(p => p[0]?.kind === 'pair')
+    if (last < 0) throw new Error('no space')
+    parts.splice(last, 1)
+  }
+  let left = space()
+  answers.sort((a, b) => a.length - b.length).forEach((lines, i) => {
+    const limit = Math.floor(left / (answers.length - i))
+    if (lines.length > limit) lines.splice(limit - 1, lines.length, { kind: 'text', text: '…' })
+    left -= lines.length
+  })
+  const short = parts.flat()
+  return { rows: short, height: Math.ceil(lay(c, short, false)), shortened: true }
+}
+
+export type Picture = Awaited<ReturnType<typeof prepare>>
+
+export async function picture({ rows, height }: Picture): Promise<Blob> {
+  if (height > TALLEST) throw new Error('picture too tall')
   const canvas = document.createElement('canvas')
+  canvas.width = WIDTH
+  canvas.height = height
   const c = canvas.getContext('2d')
   if (!c) throw new Error('no canvas')
-  const height = Math.ceil(lay(c, r, false))
-  const scale = Math.min(1, TALLEST / height)
-  canvas.width = Math.round(WIDTH * scale)
-  canvas.height = Math.round(height * scale)
-  c.scale(scale, scale)
   c.fillStyle = DESK
   c.fillRect(0, 0, WIDTH, height)
   paper(c, height)
   c.fillStyle = c.strokeStyle = INK
-  lay(c, r, true)
+  lay(c, rows, true)
   const blob = await new Promise<Blob | null>((ok) => { canvas.toBlob(ok, 'image/png') })
   if (!blob) throw new Error('no picture')
   return blob

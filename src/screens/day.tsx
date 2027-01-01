@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { calendarDay, choices, longDay, shift, weekday } from '../rules/day.ts'
 import { ASK, firstOpen, thingsFor } from '../rules/questions.ts'
 import { receiptOf } from '../rules/receipt.ts'
 import { blankDay, LIMITS, type DayRecord } from '../rules/record.ts'
-import { picture } from '../slip/picture.ts'
+import { picture, prepare, type Picture } from '../slip/picture.ts'
 import { Slip } from '../slip/slip.tsx'
 import { remove } from '../store/db.ts'
 import { Button, Dialog, Line, Link, stopAtLong, Text } from '../ui/bits.tsx'
@@ -28,11 +28,22 @@ function DayView({ record }: { record: DayRecord }) {
   const [isFresh] = useState(() => fresh.day === record.day)
   useEffect(() => { fresh.day = null }, [])
   const name = tied(record.day, now)
-  const receipt = receiptOf(record, all!.me?.name ?? '')
+  const owner = all!.me?.name ?? ''
+  const receipt = useMemo(() => receiptOf(record, owner), [record, owner])
+  const [plan, setPlan] = useState<{ source: typeof receipt; image: Picture | null }>()
+  useEffect(() => {
+    if (!record.printed) return
+    let current = true
+    const ready = (image: Picture | null) => { if (current) setPlan({ source: receipt, image }) }
+    void prepare(receipt).then(ready, () => ready(null))
+    return () => { current = false }
+  }, [receipt, record.printed])
+  const image = plan?.source === receipt ? plan.image : undefined
   const what = record.printed ? 'receipt' : 'check-in'
 
   const savePicture = async () => {
-    try { say(await hand(await picture(receipt), `receipt-${record.day}.png`, true)) } catch { say('Couldn’t prepare or request this picture. Try a screenshot.') }
+    if (!image) return
+    try { say(await hand(await picture(image), `receipt-${record.day}.png`, true)) } catch { say('Couldn’t prepare or request this picture. Try a screenshot.') }
   }
   const destroy = async (seen: DayRecord) => {
     setAsking(null)
@@ -49,7 +60,9 @@ function DayView({ record }: { record: DayRecord }) {
     <>
       {record.printed ? <Slip receipt={receipt} fresh={isFresh} /> : <p>Not finished yet.</p>}
       <div className={record.printed ? 'acts mid bar' : 'acts mid'}>
-        {record.printed ? <Button look="main" onClick={() => void savePicture()}>Save picture</Button> : <Button look="main" onClick={() => go(resume(record))}>Continue</Button>}
+        {image?.shortened && <p className="hint">Long answers will be shortened in the picture only.</p>}
+        {image === null && <p>Couldn’t prepare the picture. Try a screenshot.</p>}
+        {record.printed ? <Button look="main" disabled={!image} onClick={() => void savePicture()}>Save picture</Button> : <Button look="main" onClick={() => go(resume(record))}>Continue</Button>}
         {record.printed && <Button onClick={() => go(`/edit/${record.day}`)}>Edit</Button>}
         <Button look="quiet" onClick={() => setAsking(record)}>Delete</Button>
       </div>
