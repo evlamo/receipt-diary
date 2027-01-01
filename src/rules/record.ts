@@ -26,6 +26,8 @@ export interface DayRecord {
   tomorrow: string
   /** Wall clock time of printing. Null while the check-in is unfinished. */
   printed: string | null
+  /** Local identity of this printing, absent from older records and backups. */
+  receiptId?: string
   /** Last question in an unfinished check-in. Older records have no bookmark. */
   question?: import('./questions.ts').Step
 }

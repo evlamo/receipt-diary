@@ -13,15 +13,22 @@ export interface Backup { me: Me | null; days: DayRecord[] }
 /** What a restore would do. `differ` holds the days as they are here, so a later change to one of them shows. */
 export interface Plan { add: string[]; same: number; differ: DayRecord[]; me: 'none' | 'add' | 'same' | 'differ'; snapshot: All }
 
+/** A restore makes a new printing here, even when the file came from this browser. */
+function portable(day: DayRecord): DayRecord {
+  const copy = { ...day }
+  delete copy.receiptId
+  return copy
+}
+
 export const backupText = (all: All, saved: string): string =>
-  `${JSON.stringify({ app: 'receipts', version: VERSION, saved, me: all.me, days: Object.values(all.days).sort((a, b) => a.day.localeCompare(b.day)) }, null, 1)}\n`
+  `${JSON.stringify({ app: 'receipts', version: VERSION, saved, me: all.me, days: Object.values(all.days).map(portable).sort((a, b) => a.day.localeCompare(b.day)) }, null, 1)}\n`
 
 export function planOf(file: Backup, here: All): Plan {
   const plan: Plan = { add: [], same: 0, differ: [], me: 'none', snapshot: here }
   for (const d of file.days) {
     const mine = here.days[d.day]
     if (!mine) plan.add.push(d.day)
-    else if (same(mine, d)) plan.same++
+    else if (same(portable(mine), portable(d))) plan.same++
     else plan.differ.push(mine)
   }
   if (file.me) plan.me = !here.me || same(here.me, blankMe()) ? 'add' : same(here.me, file.me) ? 'same' : 'differ'

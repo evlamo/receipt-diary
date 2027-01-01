@@ -1,5 +1,6 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
 import { blankDay, blankMe, same, type DayRecord, type Me } from '../rules/record.ts'
+import { needsShortening } from '../rules/questions.ts'
 import { planOf, type Backup, type Plan } from './backup.ts'
 
 /** Everything saved: one record for each day, and the first answers. */
@@ -35,17 +36,17 @@ export async function readAll(): Promise<All> {
 const isDayRecord = (r: Saved): r is DayRecord => 'day' in r
 
 /** What the question about two versions shows: every answer and the time of printing, but not which screen comes next. */
-const looksSame = (a: Saved, b: Saved | null): boolean => !!b && same({ ...a, question: undefined }, { ...b, question: undefined })
+export const looksSame = (a: Saved | null, b: Saved | null): boolean =>
+  !a || !b ? a === b : same({ ...a, question: undefined, receiptId: undefined }, { ...b, question: undefined, receiptId: undefined })
 
-export type Outcome<T> = { ok: true; now: T } | { ok: false; theirs: T | null }
+export const samePrinting = (a: Saved | null, b: Saved | null) =>
+  !!a && !!b && isDayRecord(a) && isDayRecord(b) && a.printed === b.printed && a.receiptId === b.receiptId
+const newPrinting = (day: DayRecord) => ({ ...day, receiptId: crypto.getRandomValues(new Uint32Array(4)).join('.') })
 
-/**
- * Writes the fields in which `next` differs from `seen`, in one step that no other tab can get between.
- * `seen` is the record as this tab last knew it, or null if it knew of none. If another tab changed one of those
- * same fields since, or deleted the record, nothing is written and the stored record comes back instead.
- * An answer never goes into a receipt that this tab has not seen: one printed since, or one with another print time.
- * `picked` means the person chose between two versions on screen: then any change since `seen` counts, in every field.
- */
+export type Outcome<T> = { ok: true; now: T } | { ok: false; theirs: T | null; long?: boolean }
+
+/** Merge only independent answers to the same draft or receipt. A pick replaces the
+ * whole preview instead. Check the result, not just what was in the form at submit. */
 export async function change<T extends Saved>(next: T, seen: T | null, expectDiary = false, picked = false): Promise<Outcome<T>> {
   const table = isDayRecord(next) ? 'days' : 'me'
   const key = isDayRecord(next) ? next.day : next.key
@@ -53,27 +54,43 @@ export async function change<T extends Saved>(next: T, seen: T | null, expectDia
   const t = (await db()).transaction(['days', 'me'], 'readwrite')
   const store = t.objectStore(table)
   const stored = (await store.get(key)) as T | undefined
-  // Even a brand new draft must stop if the entire diary disappeared before its first write.
-  if (!stored && (seen || (expectDiary && !await t.objectStore('me').count() && !await t.objectStore('days').count()))) {
-    await t.done; return { ok: false, theirs: null }
+  const stop = async (long = false): Promise<Outcome<T>> => {
+    await t.done
+    return { ok: false, theirs: stored ?? null, ...(long && { long }) }
   }
-  if (stored && ((picked && !looksSame(stored, seen)) || (seen && isDayRecord(seen) && isDayRecord(stored) && seen.printed && !stored.printed))) {
-    await t.done; return { ok: false, theirs: stored }
+  // Even a brand new draft must stop if the diary disappeared before its first write.
+  if (!stored && (seen || (expectDiary && !await t.objectStore('me').count() && !await t.objectStore('days').count()))) return stop()
+  const was = seen ?? blank
+  const current = stored ?? blank
+  const different = isDayRecord(current) && !samePrinting(current, was)
+  if (picked && (different || !looksSame(stored ?? null, seen))) {
+    if (stored && looksSame(stored, next)) { await t.done; return { ok: true, now: stored } }
+    return stop()
   }
-
-  const was: T = seen ?? blank
-  const is: T = stored ?? blank
-  const now: T = { ...is }
-  const unseen = isDayRecord(is) && isDayRecord(was) && is.printed !== was.printed
-  for (const f of Object.keys(next) as (keyof T)[]) {
-    if (same(next[f], was[f]) || same(next[f], is[f])) continue
-    // The first printing counts, whichever tab it was in, unless the person picked the other one.
-    if (f === 'printed' && is[f] && !picked) continue
-    if (f !== 'question' && (unseen || !same(was[f], is[f]))) { await t.done; return { ok: false, theirs: is } }
-    now[f] = next[f]
+  let now = { ...(picked ? next : current) }
+  if (!picked) {
+    if (different && isDayRecord(was) && was.printed) return stop()
+    for (const f of Object.keys(next) as (keyof T)[]) {
+      if (f === 'receiptId' || same(next[f], was[f]) || same(next[f], current[f])) continue
+      if (f === 'printed' && current[f]) continue
+      if (f !== 'question' && (different || !same(was[f], current[f]))) return stop()
+      now[f] = next[f]
+    }
   }
-  if (isDayRecord(now) && now.printed) delete now.question
-  await Promise.all([store.put(now as never), t.done])
+  if (isDayRecord(now) && isDayRecord(current) && now.printed) {
+    if (needsShortening(now, current)) {
+      if (current.printed || picked) return stop(true)
+      // Another answer may have arrived with the merge. Save the full draft instead.
+      now.printed = null
+    } else {
+      delete now.question
+      if (!current.printed || now.printed !== current.printed) now = newPrinting(now) as T
+      else if (current.receiptId) now.receiptId = current.receiptId
+      else delete now.receiptId
+    }
+  }
+  if (same(now, stored)) await t.done
+  else await Promise.all([store.put(now as never), t.done])
   return { ok: true, now }
 }
 
@@ -96,7 +113,7 @@ export async function restore(file: Backup, replace: boolean, shown: Plan): Prom
   const take = new Set([...plan.add, ...(replace ? plan.differ.map((d) => d.day) : [])])
   try {
     // A synchronous put failure must also roll back earlier requests.
-    for (const d of file.days) if (take.has(d.day)) void t.objectStore('days').put(d).catch(() => {})
+    for (const d of file.days) if (take.has(d.day)) void t.objectStore('days').put(d.printed ? newPrinting(d) : d).catch(() => {})
     if (file.me && (plan.me === 'add' || (plan.me === 'differ' && replace))) void t.objectStore('me').put(file.me).catch(() => {})
   } catch (error) {
     t.abort()

@@ -41,8 +41,9 @@ async function schedule(seed: number, log: string[]) {
     let fail = false
     const tab = {
       seen: stored?.printed ? generation : 0,
+      edit: !!stored?.printed,
       words: {} as Partial<Record<typeof fields[number], string>>,
-      fail: () => { fail = true },
+      fail: (value: boolean) => { fail = value },
       editor: new Editor(blank, stored, async (...args) => {
         if (fail) { fail = false; throw new Error('full') }
         return change(...args)
@@ -64,6 +65,7 @@ async function schedule(seed: number, log: string[]) {
       e.set({ [field]: text })
     }
     let picked: DayRecord | null | undefined
+    const bookmark = op === 9 && !e.draft.printed && !e.pending && e.draft.question !== 'well'
     let outside = false
     if (op === 0 && stored) {
       log.push('delete'); outside = true
@@ -85,17 +87,21 @@ async function schedule(seed: number, log: string[]) {
       log.push(`${which} news`)
       const clean = !e.pending
       e.sync(stored)
-      if (clean && !e.pending && e.draft.printed && tab.seen) tab.seen = generation
+      if (clean && !e.pending && e.draft.printed && tab.edit) tab.seen = generation
     } else if (e.problem?.kind === 'conflict') {
       if (roll(2)) {
         log.push(`${which} mine`)
         const preview = e.mine
         if (await e.keepMine()) picked = preview
+        else if (!e.problem && stored?.printed) tab.seen = generation
       } else {
         log.push(`${which} theirs`)
-        if (JSON.stringify(shown(e.problem.theirs)) === JSON.stringify(shown(stored))) {
-          picked = e.problem.theirs
-          e.takeTheirs()
+        const preview = e.problem.theirs
+        const equal = JSON.stringify(shown(e.mine)) === JSON.stringify(shown(stored))
+        e.takeTheirs(stored)
+        if (!e.problem) {
+          picked = equal ? stored : preview
+          if (!stored) tabs[which] = open()
           tab.words = {}
         }
       }
@@ -103,7 +109,7 @@ async function schedule(seed: number, log: string[]) {
       log.push(`${which} reopen`); tabs[which] = open()
     } else if (op < 7) type()
     else {
-      if (op === 7) { tab.fail(); log.push('fail') }
+      if (op === 7 && e.dirty) { tab.fail(true); log.push('fail') }
       if (op === 8 && !e.draft.printed) { log.push('print'); e.set({ printed }) }
       if (op === 9 && !e.draft.printed) { log.push('bookmark'); e.set({ question: 'well' }) }
       log.push(`${which} save`)
@@ -111,6 +117,7 @@ async function schedule(seed: number, log: string[]) {
       // IndexedDB has not replied. The next keystroke can race even a successful save.
       if (op >= 9 && op <= 11) type()
       await saving
+      tab.fail(false)
     }
     stored = await read()
     if (stored?.printed) {
@@ -121,7 +128,7 @@ async function schedule(seed: number, log: string[]) {
       assert.deepEqual(shown(stored), shown(picked), 'different from pick')
       tab.seen = stored?.printed ? generation : 0
     } else if (!outside && previous?.printed && tab.seen !== generation) {
-      assert.deepEqual(shown(stored), shown(previous), tab.seen ? 'same-minute replacement' : op === 9 ? 'unseen print on bookmark' : 'unseen print')
+      assert.deepEqual(shown(stored), shown(previous), tab.seen ? 'same-minute replacement' : bookmark ? 'unseen print on bookmark' : 'unseen print')
     }
     for (const t of tabs) for (const key of fields) {
       const pending = t.words[key]

@@ -1,5 +1,6 @@
+import { needsShortening } from '../rules/questions.ts'
 import { same } from '../rules/record.ts'
-import { change, type Outcome, type Saved } from './db.ts'
+import { change, looksSame, samePrinting, type Outcome, type Saved } from './db.ts'
 
 export type Problem<T> = { kind: 'failed' } | { kind: 'conflict'; theirs: T | null }
 
@@ -8,6 +9,9 @@ export class Editor<T extends Saved> {
   draft: T
   problem: Problem<T> | null = null
   private base: T | null
+  private readonly checkIn: boolean
+  private displayed: T | null
+  printedHere = false
   private kept = false
   private picked = false
   private running: Promise<boolean> | null = null
@@ -19,8 +23,9 @@ export class Editor<T extends Saved> {
 
   constructor(blank: T, stored: T | null, write: Editor<T>['write'] = change) {
     this.blank = blank
-    this.base = stored
+    this.displayed = this.base = stored
     this.draft = stored ?? blank
+    this.checkIn = 'day' in blank && !(stored && 'day' in stored && stored.printed)
     this.write = write
   }
 
@@ -32,6 +37,15 @@ export class Editor<T extends Saved> {
     this.draft = { ...this.draft, ...part }
     this.onChange()
     return this
+  }
+
+  /** An unchanged long answer on a saved receipt need not be rewritten. */
+  unchanged(field: 'well' | 'missed' | 'tomorrow'): boolean {
+    return !!this.base && 'day' in this.base && !!this.base.printed && 'day' in this.draft && this.base[field] === this.draft[field]
+  }
+
+  get shorten() {
+    return 'day' in this.draft ? needsShortening(this.draft, this.base && 'day' in this.base ? this.base : null) : undefined
   }
 
   /** Saves even an empty record when explicitly requested. */
@@ -47,20 +61,34 @@ export class Editor<T extends Saved> {
     while (this.dirty) {
       const sent = this.draft
       if (this.hold(sent)) return false
+      // A check-in is not Edit. A reply or sync can close it, but cannot
+      // give it permission to put another word into a printed receipt.
+      if (!this.picked && this.base && 'day' in this.base && this.base.printed && !samePrinting(this.displayed, this.base)) {
+        this.problem = { kind: 'conflict', theirs: this.base }
+        return false
+      }
       try {
         const r = await this.write(sent, this.base, this.expectDiary, this.picked)
-        if (!r.ok) { this.problem = { kind: 'conflict', theirs: r.theirs }; return false }
+        if (!r.ok) {
+          this.problem = r.long ? null : { kind: 'conflict', theirs: r.theirs }
+          return false
+        }
+        this.printedHere = this.checkIn && 'day' in sent && !!sent.printed && 'day' in r.now && !!r.now.printed
         this.picked = false
         this.problem = null
         this.base = r.now
-        this.draft = merge(r.now, sent, this.draft)
-        // An answer typed during this write may also have changed in the other tab.
-        // Don't use the unseen answer as permission to overwrite it on the next pass.
-        if ((Object.keys(sent) as (keyof T)[]).some(f => f !== 'question' && f !== 'printed' &&
-          !same(sent[f], r.now[f]) && !same(this.draft[f], r.now[f]))) {
+        // Changes since submission belong to the person. Rebase only if
+        // they don't touch another answer or cross into a receipt.
+        const typing = (Object.keys(this.draft) as (keyof T)[]).filter(k => !same(this.draft[k], sent[k]))
+        const receipt = 'day' in r.now && !!r.now.printed && !samePrinting(this.displayed, r.now)
+        if (typing.some(k => k !== 'question' && k !== 'printed' && !same(this.draft[k], r.now[k]) &&
+          (receipt || !same(sent[k], r.now[k])))) {
           this.problem = { kind: 'conflict', theirs: r.now }
           return false
         }
+        const next = { ...r.now }
+        for (const k of typing) if (!receipt || (k !== 'question' && k !== 'printed')) next[k] = this.draft[k]
+        this.draft = next
       } catch {
         this.problem = { kind: 'failed' }
         return false
@@ -84,6 +112,7 @@ export class Editor<T extends Saved> {
     else if (stored && 'day' in stored && 'day' in this.draft && this.draft.printed && !stored.printed) {
       this.problem = { kind: 'conflict', theirs: stored }
     } else {
+      if (!this.checkIn) this.displayed = stored
       this.base = stored
       this.draft = stored ?? this.blank
     }
@@ -105,17 +134,26 @@ export class Editor<T extends Saved> {
       // `picked` stops the save if the other version is no longer the one that was shown.
       if (theirs) this.draft = this.mine
       else { this.expectDiary = false; this.keep() }
+      if (!this.checkIn) this.displayed = theirs
       this.base = theirs
       this.problem = null
     }
     return this.save()
   }
 
-  takeTheirs(): void {
-    if (this.problem?.kind !== 'conflict') return
-    this.base = this.problem.theirs
+  takeTheirs(current?: T | null): boolean {
+    if (this.problem?.kind !== 'conflict') return false
+    const latest = current === undefined ? this.problem.theirs : current
+    if (!looksSame(latest, this.problem.theirs) && !looksSame(latest, this.mine)) {
+      this.problem = { kind: 'conflict', theirs: latest }
+      this.onChange()
+      return false
+    }
+    if (!this.checkIn) this.displayed = latest
+    this.base = latest
     this.reset()
     this.onChange()
+    return true
   }
 
   reset(): void {
@@ -123,11 +161,4 @@ export class Editor<T extends Saved> {
     this.draft = this.base ?? this.blank
     this.problem = null
   }
-}
-
-/** Put changes made on screen since `then` on top of the saved record. */
-function merge<T extends Saved>(saved: T, then: T, screen: T): T {
-  const out = { ...saved }
-  for (const f of Object.keys(screen) as (keyof T)[]) if (!same(screen[f], then[f])) out[f] = screen[f]
-  return out
 }

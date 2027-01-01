@@ -30,6 +30,10 @@ export function answered(d: DayRecord, step: Step): boolean {
 const MOST: Partial<Record<Step, number>> = { well: LIMITS.long, missed: LIMITS.long, tomorrow: LIMITS.short }
 export const tooLong = (d: DayRecord, step: Step): boolean => String(d[step as 'well']).length > (MOST[step] ?? Infinity)
 
+/** Existing receipts can be corrected without changing an old, long answer. */
+export const needsShortening = (d: DayRecord, saved?: DayRecord | null) =>
+  (['well', 'missed', 'tomorrow'] as const).find(k => tooLong(d, k) && (!saved?.printed || saved[k] !== d[k]))
+
 /** Where to go on: an answer that is too long, or else the question after the last answered one. Counted from 1. */
 export function firstOpen(d: DayRecord, things: readonly string[]): number {
   const steps = stepsFor(things)

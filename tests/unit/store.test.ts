@@ -8,6 +8,7 @@ import { Editor } from '../../src/store/editor.ts'
 const DAY = '2026-12-29'
 const day = (c: Partial<DayRecord> = {}): DayRecord => ({ ...blankDay(DAY), ...c })
 const put = (d: DayRecord) => new Editor(blankDay(d.day), null).set(d).save()
+const printedDay = (d: DayRecord) => ({ ...d, receiptId: expect.any(String) })
 const stored = async (d = DAY) => (await readAll()).days[d]
 
 beforeEach(() => wipe())
@@ -121,7 +122,7 @@ test('a receipt printed in two tabs keeps the first time', async () => {
   const [a, b] = [new Editor(blankDay(DAY), null), new Editor(blankDay(DAY), null)]
   await a.set({ printed: '2026-12-29T21:41' }).save()
   expect(await b.set({ printed: '2026-12-29T21:45' }).save()).toBe(true)
-  expect(await stored()).toEqual(day({ printed: '2026-12-29T21:41' }))
+  expect(await stored()).toEqual(printedDay(day({ printed: '2026-12-29T21:41' })))
   expect(b.draft.printed).toBe('2026-12-29T21:41')
 })
 
@@ -132,12 +133,13 @@ test('an answer never goes into a receipt that was printed or replaced in anothe
   ] as const) {
     await wipe()
     await put(first)
-    const mine = new Editor(blankDay(DAY), first).set({ well: 'This well' })
-    await remove(first)
+    const original = (await stored())!
+    const mine = new Editor(blankDay(DAY), original).set({ well: 'This well' })
+    expect(await remove(original)).toBe(true)
     await put(other)
     expect(await mine.save()).toBe(false)
-    expect(mine.problem).toEqual({ kind: 'conflict', theirs: other })
-    expect(await stored()).toEqual(other)
+    expect(mine.problem).toEqual({ kind: 'conflict', theirs: printedDay(other) })
+    expect(await stored()).toEqual(printedDay(other))
   }
 })
 
@@ -147,14 +149,15 @@ test('the version picked is stored exactly as shown, with its print time', async
     const first = day({ well: 'old', printed })
     await wipe()
     await put(first)
-    const mine = new Editor(blankDay(DAY), first).set({ well: 'This well' })
-    await remove(first)
+    const original = (await stored())!
+    const mine = new Editor(blankDay(DAY), original).set({ well: 'This well' })
+    expect(await remove(original)).toBe(true)
     await put(other)
     expect(await mine.save()).toBe(false)
     const shown = mine.mine
     expect(shown).toMatchObject({ well: 'This well', printed: printed ?? other.printed })
     expect(await mine.keepMine()).toBe(true)
-    expect(await stored()).toEqual(shown)
+    expect(await stored()).toEqual(printedDay(shown))
     expect(mine.dirty).toBe(false)
   }
 })
@@ -210,7 +213,7 @@ test('a live deletion keeps even the last saved draft until a choice', async () 
   expect(await e.save()).toBe(false)
   expect(await stored()).toBeUndefined()
   expect(await e.keepMine()).toBe(true)
-  expect(await stored()).toEqual(seen)
+  expect(await stored()).toEqual(printedDay(seen))
 })
 
 test('a stale wipe and a stale addition both wait, even for an unrelated change', async () => {
@@ -226,8 +229,9 @@ test('the version picked is kept whole, also where only the other tab changed an
   const first = day({ well: 'old', missed: 'Expense report', printed: '2026-12-29T21:41' })
   for (const missed of ['Other missed', '']) {
     await wipe(); await put(first)
-    const mine = new Editor(blankDay(DAY), first).set({ well: 'This well' })
-    await new Editor(blankDay(DAY), first).set({ well: 'Other well', missed }).save()
+    const original = (await stored())!
+    const mine = new Editor(blankDay(DAY), original).set({ well: 'This well' })
+    await new Editor(blankDay(DAY), original).set({ well: 'Other well', missed }).save()
     expect(await mine.save()).toBe(false)
     const shown = mine.draft
     expect(await mine.keepMine()).toBe(true)
@@ -240,8 +244,9 @@ test('a second change while the question is open is shown before a pick can remo
   const first = day({ well: 'old', missed: 'Expense report', printed: '2026-12-29T21:41' })
   for (const missed of ['Replaced', '']) {
     await wipe(); await put(first)
-    const mine = new Editor(blankDay(DAY), first).set({ well: 'This well' })
-    const other = new Editor(blankDay(DAY), first).set({ well: 'Other well' })
+    const original = (await stored())!
+    const mine = new Editor(blankDay(DAY), original).set({ well: 'This well' })
+    const other = new Editor(blankDay(DAY), original).set({ well: 'Other well' })
     await other.save()
     expect(await mine.save()).toBe(false)
     const shown = mine.draft
@@ -263,17 +268,23 @@ test('a pick between two equal versions still looks at what is stored now', asyn
     await wipe()
     const first = day({ well: 'old', missed: 'Expense report', printed })
     await put(first)
-    const mine = new Editor(blankDay(DAY), first).set({ well: 'This well' })
-    const other = new Editor(blankDay(DAY), first).set({ well: 'Other well' })
+    const original = (await stored())!
+    const mine = new Editor(blankDay(DAY), original).set({ well: 'This well' })
+    const other = new Editor(blankDay(DAY), original).set({ well: 'Other well' })
     await other.save()
     expect(await mine.save()).toBe(false)
     await other.set({ well: 'This well' }).save()
-    expect(await mine.keepMine()).toBe(false)
-    expect(mine.problem).toMatchObject({ kind: 'conflict', theirs: { well: 'This well', missed: 'Expense report' } })
+    expect(await mine.keepMine()).toBe(true)
+    expect(mine.problem).toBeNull()
+    expect(await stored()).toEqual(mine.draft)
     if (keep) {
-      await other.set({ missed: '' }).save()
+      // A later conflict still rechecks every field, even when the disputed answer now matches.
+      await other.set({ well: 'Other again' }).save()
+      expect(await mine.set({ well: 'Again' }).save()).toBe(false)
+      await other.set({ well: 'Again', missed: '' }).save()
       expect(await mine.keepMine()).toBe(false)
       expect(mine.problem).toMatchObject({ kind: 'conflict', theirs: { missed: '' } })
+      mine.set({ well: 'This well' })
     }
     expect(await mine.keepMine()).toBe(true)
     expect(await stored()).toMatchObject({ well: 'This well', missed: 'Expense report' })
@@ -292,9 +303,13 @@ test('a pick between two equal settings also looks at what is stored now', async
   await other.save()
   expect(await mine.save()).toBe(false)
   await other.set({ name: 'Mine' }).save()
+  expect(await mine.keepMine()).toBe(true)
+  expect((await readAll()).me).toEqual(mine.draft)
+  await other.set({ name: 'Other again' }).save()
+  expect(await mine.set({ name: 'Again' }).save()).toBe(false)
+  await other.set({ name: 'Again', things: ['', '', ''] }).save()
   expect(await mine.keepMine()).toBe(false)
-  await other.set({ things: ['', '', ''] }).save()
-  expect(await mine.keepMine()).toBe(false)
+  mine.set({ name: 'Mine' })
   expect(await mine.keepMine()).toBe(true)
   expect((await readAll()).me).toMatchObject({ name: 'Mine', things: ['Guitar', '', ''] })
 })
@@ -352,7 +367,10 @@ test('a backup brings back every answer, letter for letter', async () => {
   expect(await readAll()).toEqual({ me: null, days: {} })
   const f = readBackup(text)
   expect(await restore(f, false, planOf(f, await readAll()))).toMatchObject({ ok: true })
-  expect(await readAll()).toEqual(before)
+  const after = await readAll()
+  expect(after.days[DAY]!.receiptId).not.toBe(before.days[DAY]!.receiptId)
+  expect(after).toEqual({ ...before, days: { ...before.days, [DAY]: printedDay(before.days[DAY]!) } })
+  expect(backupText(after, '2026-12-30T10:00')).toBe(text)
 })
 
 test('restore adds what is missing, keeps what differs unless told otherwise, and never deletes', async () => {
