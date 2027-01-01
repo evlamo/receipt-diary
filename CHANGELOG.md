@@ -15,15 +15,15 @@ What changed in Receipts, newest first.
 - Stress is written in words on the receipt, such as "high, 4 / 5"
 - **Why?** says when one reason stands for a whole list
 - The screens say how far back a check-in can go, and that clearing the browser deletes the diary
-- **Keep this tab's** keeps the whole version it shows. Before, an answer changed only in the other tab could replace yours. If an answer in the other version changes while you decide, or it becomes a receipt, both are shown again
+- Two tabs can combine separate answers on the same draft or receipt. When they disagree, you can compare the two versions. The page checks again when you choose, without asking again just because you moved to another question or the answers and time now match
 - On a page left open overnight, **Check in for yesterday** no longer starts the day before yesterday. If midnight passed and the day you meant is now too old to add, the page says so. Look at the dates it shows before you press again
 - The question about which day you mean no longer takes the keys you are typing
-- **Keep this tab's** also keeps the print time it shows. Before, a receipt could end up with the time of the other one
-- A check-in left open in a second tab no longer changes a receipt you already made. It closes, or asks first if you were typing
+- **Keep this tab's** keeps the answers and print time shown together. A draft picked over a receipt uses the receipt's time. If an answer needs shortening, you can do that before replacing the receipt
+- If another tab makes a receipt, a check-in with nothing left to save closes. The page asks before putting different words into a new or replaced receipt, even one made in the same minute
 - Just after midnight, an old address or the back button can't start a check-in for a day that is too old
 - Settings says that it saves by itself, and **Week** counts personal things in days
-- Typing is saved at least every two seconds, not only after a pause
-- Settling a difference between two tabs says that it saved, and no longer claims that it did not
+- During a check-in the page tries to save the draft after two seconds of typing, not only after a pause
+- Edit lets you correct an answer without shortening a different answer already on the receipt
 - The menu and the week fit a phone at 200 percent zoom
 - Week reaches receipts dated ahead, and the picture keeps right-to-left lines in order
 - The build works with Windows folder names. It was never run on Windows

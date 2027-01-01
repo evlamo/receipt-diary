@@ -22,13 +22,17 @@ The limits are in `LIMITS` in `src/rules/record.ts`. No box has a `maxlength`, b
 
 ## One record, several tabs
 
-`Editor` in `src/store/editor.ts` holds two versions of a record: the one on the screen, and the one this tab last knew to be saved. `change` in `src/store/db.ts` gets both. In one database transaction it reads what is stored and writes only the fields that differ.
+`Editor` keeps the form's answers, the last saved copy and the receipt shown for editing separate. A reply to a save can update the saved copy. It cannot turn a check-in into Edit. If more words arrive while saving, the editor tries them next, except when the same answer changed underneath them or the saved copy is now a receipt the person hasn't seen. Then it keeps the words and asks after a pause. With nothing left to save the check-in can close.
 
-If another tab gave one of those same fields a different value since, nothing is written. The person sees both versions and picks. The one picked is kept whole, as shown, with its print time, and the other goes away. If only the other version is a receipt, the one picked becomes a receipt with that time. If the stored one changed after it was shown, in any answer, nothing is written and the person is asked again. If only different fields changed, nobody is asked and both changes are kept. The exception is a receipt this tab has not seen: one made, or made again, in another tab. No answer goes into it until the person picks. An open check-in with nothing unsaved closes when its receipt appears. Deletion blocks writes until the person chooses. A wipe must not unmount the editor while it holds unsaved text.
+`change` reads, compares and writes in one IndexedDB transaction. It combines independent fields on the same draft or the same receipt. A conflicting answer, deletion, or an edit meant for another printing stops the write. Moving the draft's `question` bookmark is not an answer. If two tabs just ask to print, the first print time stands.
 
-Restore and Delete everything compare the whole preview snapshot inside the write transaction. The optional `question` in an unfinished day is a bookmark, not an answer.
+A new print and each receipt added or replaced by restore get a random local `receiptId`. An ordinary edit keeps it. Older receipts without it still open and can be edited in place. The page compares both the ID and the local minute, so an older receipt differs from a new one even with the same time. Backups leave the ID out. The restore comparison ignores it, but the check for changes since a restore or wipe preview includes it.
 
-Tabs tell each other about a save over a `BroadcastChannel`. A tab that missed the message reads the records again when it is shown, or when the back button brings it back (`pageshow`).
+Picking this tab replaces the whole other version, including the print time. If only the other version is printed, this tab uses that time. Each choice rechecks storage. A moved bookmark doesn't require another choice, nor does finding the same answers and time as this tab's preview. A different answer still does. A wipe must not close a form holding unsaved words.
+
+The transaction checks the completed record against the text limits. If another tab added an overlong answer to a draft, the result stays a draft. If a receipt already exists, a new overlong answer stays on screen instead. An old overlong answer can stay unchanged on its receipt, so edits elsewhere don't cost the person any words.
+
+Where available, `BroadcastChannel` tells other tabs to read again. A tab also reads when it becomes visible or returns from the browser cache (`pageshow`). Opening a check-in address rechecks a cached receipt before redirecting. Otherwise the redirect can change the address before a reload has a chance to find a restored draft.
 
 ## The receipt
 
@@ -50,4 +54,4 @@ The built page has a Content Security Policy that allows its own files and nothi
 
 ## Tests
 
-The rules and the store were written tests first. The browser tests fail on any console error, any uncaught error and any request outside the page's own folder. They check every screen with axe, in light and dark, and look for sideways scrolling and small buttons at 390 and 320 pixels.
+The rules and the store were written tests first. `tests/unit/interleave.test.ts` runs two or three editors against one diary. To repeat one schedule, set `DIARY_SEED` to its printed seed and `DIARY_RUNS` to `1` when running `npm test`. The browser tests fail on any console error, any uncaught error and any request outside the page's own folder. They check every screen with axe, in light and dark, and look for sideways scrolling and small buttons at 390 and 320 pixels.

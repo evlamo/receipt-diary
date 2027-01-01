@@ -37,7 +37,7 @@ Everything is optional. A second tap on a button at the same spot within 350 mil
 4. Personal things, if any: Yes, Partly or Not today.
 5. One thing for tomorrow, up to 140 characters.
 
-No box cuts a long answer. The page says how much is over the limit. Check-ins try to save it whole but won't print it. Other forms wait for a shorter answer. Continue returns to the saved question, with overlong answers first.
+No box cuts a long answer. The page says how much is over the limit. Check-ins try to save it whole but won't print it. First questions and Settings wait for a shorter answer. Check the full result again where a receipt is written, including retries, combined answers and choices. Keep a new overlong answer in the draft or on screen, and name the question to shorten. An older or restored receipt can keep an unchanged overlong answer. Edit points it out but allows corrections to other answers. Changing the long answer itself requires bringing it within the limit. Continue returns to the saved question, with overlong answers first.
 
 ## Which day it is
 
@@ -70,7 +70,9 @@ Delete everything names the count and offers a backup. Ask the person to open it
 ## Two tabs, and the back button
 
 - Read again after another tab signals a change or the browser brings the page back.
-- Merge independent fields without a question. Show both versions of competing answers, and keep the picked one whole. A deletion stops an open day from saving until the person chooses. Keep unsaved words visible even after Delete everything.
+- Combine independent fields on the same draft or receipt. Ask before putting different words into a receipt the person hasn't seen in this tab. A save reply is not a viewing. A reprint or a replacement from backup counts as another receipt, even in the same minute.
+- Show competing versions and keep the chosen answers and print time together. An unfinished version picked over a receipt uses that receipt's time. Check again when the person chooses. Skip a repeat question for a bookmark move or matching answers and time.
+- A deletion stops an open day from saving until the person chooses. Keep unsaved words visible even after Delete everything.
 - If a write fails, keep the text on screen and offer another try.
 
 ## Left out on purpose

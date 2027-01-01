@@ -94,6 +94,8 @@ They do more than this one. Receipts is for you if you want the same few questio
 
 **Can I change a receipt?** Yes. Open it and press **Edit**. It keeps the time it was first printed.
 
+**What happens with two tabs?** Separate answers can be saved together on the same draft or receipt. If the answers compete, or new words would change a receipt this tab hasn't shown you, the page asks which whole version to keep. [How the choice works](docs/reference.md#two-tabs).
+
 **What is in the barcode?** The date, and nothing else.
 
 **Can I use it on my phone?** It is laid out for a phone first, but it has not been tried on a real one.

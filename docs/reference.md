@@ -25,7 +25,7 @@
 
 All can be skipped. Press a chosen answer again to clear it. **Why?** appears when you write a missed item or have a reason selected.
 
-Long text stays in the box. An emoji can count as several characters. Check-ins try to save overlong text but won't print it. First questions, Settings and Edit wait for a shorter answer. **Continue** returns to the last saved question, with overlong answers first. Older drafts without a bookmark usually open after the last answer.
+Long text stays in the box. An emoji can count as several characters. Check-ins try to save overlong text but won't print it. First questions and Settings wait for a shorter answer. In Edit, an overlong answer already on the receipt can stay as it is while you change something else. If you change that answer too, shorten it before saving. **Continue** returns to the last saved question, with overlong answers first. Older drafts without a bookmark usually open after the last answer.
 
 ## Which day a check-in belongs to
 
@@ -37,6 +37,10 @@ Long text stays in the box. An emoji can count as several characters. Check-ins 
 Check the date above the question. The date stays put while you write. After a break of at least 30 minutes across 4:00, an empty check-in returns to **Today**. If you answered anything, the page asks whether to continue that date or open the new day. Reloading after the day changes does the same, however short the break. Earlier answers stay on their original date.
 
 You can't start older days but can finish them from **Receipts**. Travel doesn't move an entry.
+
+## Two tabs
+
+Changes to separate answers on the same draft or receipt can go together. If you both change one answer differently, or your words would change a new or replaced receipt, compare the two versions. Pick the whole one you want, not just the line that changed. If only one is printed, either choice keeps a receipt with that print time. If the stored answers change again, you may be asked again.
 
 ## On the receipt
 
@@ -118,6 +122,6 @@ See [Troubleshooting](troubleshooting.md) for backup errors.
 
 ## What is stored
 
-Check-ins request a save after a 0.4 second pause, after two seconds of typing, and when you leave the box or hide the page. Closing or crashing can interrupt a write. Edit waits for **Save changes**.
+While you fill in a draft, check-ins request a save after a 0.4 second pause, after two seconds of typing, and when you leave the box or hide the page. After a failed print use **Try again**. If you pick a version that is too long for a receipt, shorten the answer named on screen and press **Get receipt** or **Save changes**. Closing or crashing can interrupt a write. Edit waits for **Save changes**.
 
 IndexedDB (`receipts`) holds one record per day and one for the name and things. The page's files use the browser cache. No cookies.
