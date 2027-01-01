@@ -205,6 +205,23 @@ test('without tab messages, wiping before the first write still asks', async ({ 
   await expect.poll(async () => (await stored(page))[date]?.well).toBe('First words')
 })
 
+test('a failure clearing settings rolls back the days too', async ({ page }) => {
+  await open(page, [record], { path: settings, name: 'Finch' })
+  await press(page, 'Delete everything')
+  await page.evaluate(() => {
+    const real = IDBObjectStore.prototype.clear
+    IDBObjectStore.prototype.clear = function () {
+      if (this.name === 'me') throw new DOMException('Stopped', 'AbortError')
+      return real.call(this)
+    }
+  })
+  await dialog(page).locator('.danger').click()
+  await expect(page.getByText(/Couldn’t confirm the deletion/)).toBeVisible()
+  expect(await stored(page)).toEqual({ [date]: record })
+  await page.reload()
+  await expect(page.getByLabel('Name on the receipt')).toHaveValue('Finch')
+})
+
 test('a failed second put rolls back the first day as well', async ({ page }) => {
   await open(page, [record], { path: settings })
   await preview(page, [day('2026-12-27'), day('2026-12-28')])

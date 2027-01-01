@@ -108,6 +108,15 @@ export async function wipe(shown?: All): Promise<boolean> {
     const [list, first] = await Promise.all([days.getAll(), me.get('me')])
     if (!same(list, Object.values(shown.days)) || !same(first ?? null, shown.me)) { await t.done; return false }
   }
-  await Promise.all([days.clear(), me.clear(), t.done])
+  // A synchronous failure starting the second clear must not commit the first.
+  try {
+    void days.clear().catch(() => {})
+    void me.clear().catch(() => {})
+  } catch (error) {
+    t.abort()
+    await t.done.catch(() => {})
+    throw error
+  }
+  await t.done
   return true
 }
