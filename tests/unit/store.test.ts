@@ -141,6 +141,26 @@ test('when a save fails the words stay, and trying again saves them', async () =
   expect((await stored())!.well).toBe('Walk')
 })
 
+test('a live deletion keeps even the last saved draft until a choice', async () => {
+  const seen = day({ well: 'Words', printed: '2026-12-29T20:00' })
+  const e = new Editor(blankDay(DAY), seen)
+  e.sync(null)
+  expect(e.draft).toEqual(seen)
+  expect(await e.save()).toBe(false)
+  expect(await stored()).toBeUndefined()
+  expect(await e.keepMine()).toBe(true)
+  expect(await stored()).toEqual(seen)
+})
+
+test('a stale wipe and a stale addition both wait, even for an unrelated change', async () => {
+  const seen = await readAll()
+  const f = { days: [blankDay('2026-12-30')], me: null }
+  await put(day({ well: 'New words' }))
+  expect((await restore(f, false, planOf(f, seen))).ok).toBe(false)
+  expect(await wipe(seen)).toBe(false)
+  expect(Object.values((await readAll()).days)).toEqual([day({ well: 'New words' })])
+})
+
 // Backup
 
 const me = (c: Partial<Me> = {}): Me => ({ ...blankMe(), ...c })
