@@ -32,7 +32,7 @@ export const tooLong = (d: DayRecord, step: Step): boolean => String(d[step as '
 
 /** Existing receipts can be corrected without changing an old, long answer. */
 export const needsShortening = (d: DayRecord, saved?: DayRecord | null) =>
-  (['well', 'missed', 'tomorrow'] as const).find(k => tooLong(d, k) && (!saved?.printed || saved[k] !== d[k]))
+  (['well', 'missed', 'tomorrow'] as const).find(k => tooLong(d, k) && (!saved?.printed || saved.printed !== d.printed || saved[k] !== d[k]))
 
 /** Where to go on: an answer that is too long, or else the question after the last answered one. Counted from 1. */
 export function firstOpen(d: DayRecord, things: readonly string[]): number {

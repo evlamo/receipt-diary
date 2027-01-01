@@ -73,3 +73,41 @@ test('the day guide covers an unfinished check-in on either side of the diary da
   expect(section).toMatch(/earlier or later/)
   expect(section).toMatch(/midnight.*4:00/)
 })
+
+for (const pick of ['mine', 'theirs']) test(`a moved bookmark alone does not repeat a choice: ${pick}`, async () => {
+  await change(first, null)
+  const mine = edit(first).set({ well: 'Here' })
+  const other = edit(first).set({ well: 'There' })
+  await other.save()
+  expect(await mine.save()).toBe(false)
+  await other.set({ question: 'tomorrow' }).save()
+  expect(pick === 'mine' ? await mine.keepMine() : mine.takeTheirs(await read())).toBe(true)
+  expect(mine.draft.well).toBe(pick === 'mine' ? 'Here' : 'There')
+  expect(await read()).toEqual(mine.draft)
+})
+
+test('a print reply does not turn a check-in into Edit, even after the save finishes', async () => {
+  await change(first, null)
+  const a = edit(first)
+  await edit(first).set({ printed }).save()
+  await a.set({ question: 'well' }).save()
+  expect(await a.set({ missed: 'One more word' }).save()).toBe(false)
+  expect(a.problem?.kind).toBe('conflict')
+  expect((await read()).missed).toBe('')
+})
+
+test('the transaction checks every text, even on a pick or an edit without a form', async () => {
+  for (const key of ['well', 'missed', 'tomorrow'] as const) {
+    await wipe()
+    const text = 'x'.repeat((key === 'tomorrow' ? LIMITS.short : LIMITS.long) + 1)
+    await change({ ...first, printed, [key]: text }, null)
+    expect(await read()).toMatchObject({ printed: null, [key]: text })
+    await change({ ...first, printed }, await read())
+    const receipt = await read()
+    expect(receipt.printed).toBe(printed)
+    for (const pick of [false, true]) {
+      expect((await change({ ...receipt, [key]: text }, receipt, false, pick)).ok).toBe(false)
+      expect(await read()).toEqual(receipt)
+    }
+  }
+})

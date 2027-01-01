@@ -33,7 +33,7 @@ test('Keep this tab’s keeps the print time it shows', async ({ page, context }
   await press(page, 'Keep this tab’s')
   await expect(dialog).toHaveCount(0)
   await expect(slip(page)).toContainText('8:45 PM')
-  expect((await stored(page))[date]).toEqual({ ...mine, well: 'This well' })
+  expect((await stored(page))[date]).toEqual({ ...mine, well: 'This well', receiptId: expect.any(String) })
 })
 
 const draft = day(date, { printed: null, well: 'old', question: 'missed' })

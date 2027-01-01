@@ -60,7 +60,7 @@ export function CheckIn({ day, step }: { day: string; step: number }) {
   const steps = stepsFor(things)
   const at = Number.isInteger(step) ? Math.min(Math.max(step, 1), steps.length) : 1
   const asks = steps[at - 1]!
-  const last = at === steps.length
+  const last = at === steps.length || !!draft.printed
   const set = (part: Partial<DayRecord>) => update({ ...part, question: asks })
   // Remember moves too, including Back, but don't start a record just by looking.
   const previous = useRef(asks)
@@ -77,15 +77,28 @@ export function CheckIn({ day, step }: { day: string; step: number }) {
   // Another tab made the receipt. Changing it is for Edit, which saves only when asked to.
   const printing = useRef(false)
   const done = !!draft.printed && !editor.pending && !printing.current
-  useEffect(() => { if (done) { say('This check-in already has its receipt. To change it, press Edit.'); leave() } }, [done])
+  useEffect(() => {
+    if (!done || editor.pending) return
+    if (!editor.printedHere) say('This check-in already has its receipt. To change it, press Edit.')
+    leave()
+  }, [done, editor])
+  const shorten = editor.shorten
+  useEffect(() => {
+    if (draft.printed && shorten && asks !== shorten && !editor.problem) go(resume(draft), { force: true })
+  }, [draft, shorten, asks, editor])
 
   const next = async () => {
-    if (tooLong(draft, asks)) { stopAtLong(); void save(); return }
+    if (tooLong(draft, asks)) { stopAtLong(); if (!draft.printed) void save(); return }
     if (last && steps.some((s) => tooLong(draft, s))) { if (await save()) go(resume(draft)); return }
     printing.current = last
-    if (last) update({ printed: stamp(new Date()) })
-    else if (written) update({ question: steps[at] })
+    if (last && !draft.printed) update({ printed: stamp(new Date()) })
+    else if (!last && written) update({ question: steps[at] })
     if (!(await save())) { printing.current = false; return }
+    if (last && !editor.draft.printed) {
+      printing.current = false
+      go(resume(editor.draft))
+      return
+    }
     if (!last) { go(`/check-in/${day}/${at + 1}`); return }
     // Asks the browser not to clear this page's records when the disk gets full.
     void navigator.storage?.persist?.().catch(() => undefined)
@@ -115,6 +128,7 @@ export function CheckIn({ day, step }: { day: string; step: number }) {
         {asks === 'missed' && <><p className="hint">One thing per line.</p><Text key="missed" label={ASK.missed} hidden value={draft.missed} max={LIMITS.long} focus={typing()} onText={(missed) => set({ missed })} /><Reasons draft={draft} set={set} /></>}
         {asks === 'things' && <Things names={things} draft={draft} set={set} />}
         {asks === 'tomorrow' && <Line key="tomorrow" label={ASK.tomorrow} hidden value={draft.tomorrow} max={LIMITS.short} focus={typing()} onText={(tomorrow) => set({ tomorrow })} />}
+        {draft.printed && editor.dirty && !printing.current && !editor.problem && <p className="hint">Not saved yet. Press Get receipt when you’re ready.</p>}
         <div className="acts">
           <Button look="main" type="submit">{last ? 'Get receipt' : answered(draft, asks) ? 'Next' : 'Skip'}</Button>
           <Button look="quiet" onClick={() => (at > 1 ? back(`/check-in/${day}/${at - 1}`) : go('/'))}>{at > 1 ? 'Back' : 'Close'}</Button>

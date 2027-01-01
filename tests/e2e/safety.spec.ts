@@ -153,7 +153,7 @@ test('backup, delete everything, restore', async ({ page }) => {
   await expect(page.getByRole('dialog')).toContainText('2 days will be added.')
   await page.getByRole('dialog').getByRole('button', { name: 'Restore' }).click()
   await expect(page.getByText('Restored 2 days')).toBeVisible()
-  expect(await stored(page)).toEqual(before)
+  expect(await stored(page)).toEqual(Object.fromEntries(days.map(d => [d.day, { ...before[d.day], receiptId: expect.any(String) }])))
   await page.goto('./#/settings')
   await expect(page.getByLabel('Name on the receipt')).toHaveValue('Sam')
 })

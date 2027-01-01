@@ -1,6 +1,7 @@
 import { useEffect, useReducer, useRef, useState, type ReactNode } from 'react'
 import { receiptOf } from '../rules/receipt.ts'
-import { same, type DayRecord } from '../rules/record.ts'
+import { ASK, needsShortening } from '../rules/questions.ts'
+import { type DayRecord } from '../rules/record.ts'
 import { readAll, type Saved } from '../store/db.ts'
 import { Editor } from '../store/editor.ts'
 import { Slip } from '../slip/slip.tsx'
@@ -32,14 +33,17 @@ export function useEditor<T extends Saved>(blank: T, stored: T | null, { auto, h
   editor.hold = hold ?? (() => false)
   const timer = useRef(0)
   const latestBy = useRef(0)
-  const saves = () => auto && !hold?.(editor.draft)
+  // A failed print or a pick awaiting a shorter answer needs an explicit retry.
+  const saves = () => auto && !('day' in editor.draft && editor.draft.printed) && !hold?.(editor.draft)
+  const [typing, setTyping] = useState(false)
+  const pause = useRef(0)
   const calm = () => { clearTimeout(timer.current); clearTimeout(latestBy.current); latestBy.current = 0 }
 
   const save = async (): Promise<boolean> => {
     calm()
     const changed = editor.dirty
     const ok = await editor.save()
-    if (changed && ok) await saved()
+    if (changed && (ok || editor.problem?.kind === 'conflict')) await saved()
     return ok && !editor.pending && editor.onChange === draw
   }
   const latest = useRef({ save, saves })
@@ -63,6 +67,7 @@ export function useEditor<T extends Saved>(blank: T, stored: T | null, { auto, h
     })
     return () => {
       calm()
+      clearTimeout(pause.current)
       document.removeEventListener('visibilitychange', hidden)
       removeEventListener('beforeunload', unload)
       document.removeEventListener('focusout', flush)
@@ -73,6 +78,12 @@ export function useEditor<T extends Saved>(blank: T, stored: T | null, { auto, h
   useEffect(() => { editor.sync(stored, empty) }, [editor, stored, empty])
 
   const set = (part: Partial<T>) => {
+    // Don't let a dialog take the keyboard in the middle of a word.
+    if (auto && ('well' in part || 'missed' in part || 'tomorrow' in part)) {
+      clearTimeout(pause.current)
+      setTyping(true)
+      pause.current = window.setTimeout(() => setTyping(false), WAIT)
+    }
     editor.set(part)
     clearTimeout(timer.current)
     if (!saves()) { calm(); return }
@@ -82,7 +93,7 @@ export function useEditor<T extends Saved>(blank: T, stored: T | null, { auto, h
   /** The two versions were settled. Whoever was on the way out goes on. */
   const settled = (after: () => void) => { if (leaving === null) after(); else { setLeaving(null); go(leaving, { force: true }) } }
   const mine = async () => {
-    if (!(await editor.keepMine())) return
+    if (!(await editor.keepMine())) { setLeaving(null); return }
     await saved()
     if (!editor.pending && editor.onChange === draw) settled(kept)
   }
@@ -94,22 +105,16 @@ export function useEditor<T extends Saved>(blank: T, stored: T | null, { auto, h
       const records = await readAll()
       if (editor.problem !== choice || editor.onChange !== draw) return
       const current = 'day' in editor.draft ? records.days[editor.draft.day] ?? null : records.me
-      if (!same(current, choice.theirs)) {
-        editor.problem = { kind: 'conflict', theirs: current as T | null }
-        draw()
-        return
-      }
+      if (!editor.takeTheirs(current as T | null)) return
     } catch { await refresh(); return }
-    const deleted = !choice.theirs
     calm()
-    editor.takeTheirs()
     void refresh()
-    if (deleted) go('/', { replace: true, force: true })
+    if (!choice.theirs) go('/', { replace: true, force: true })
     else settled(() => {})
   }
   const dialogs = (
     <>
-      <Trouble editor={editor} again={() => void save()} mine={() => void mine()} theirs={() => void theirs()} />
+      {!(typing && editor.problem?.kind === 'conflict') && <Trouble editor={editor} again={() => void save()} mine={() => void mine()} theirs={() => void theirs()} />}
       {leaving !== null && editor.problem?.kind !== 'conflict' && (
         <Dialog title="Leave without saving?" onClose={() => setLeaving(null)}>
           <p>Your changes on this page are not saved.</p>
@@ -127,6 +132,15 @@ export function useEditor<T extends Saved>(blank: T, stored: T | null, { auto, h
 /** Says when something could not be saved, and lets the person decide between two versions. */
 function Trouble<T extends Saved>({ editor, again, mine, theirs }: { editor: Editor<T>; again: () => void; mine: () => void; theirs: () => void }) {
   const p = editor.problem
+  const versions = useRef<HTMLDivElement>(null)
+  const [scroll, setScroll] = useState(false)
+  useEffect(() => {
+    const pair = versions.current
+    if (!pair) return
+    const observer = new ResizeObserver(() => setScroll([...pair.querySelectorAll('.preview')].some(e => e.scrollHeight > e.clientHeight)))
+    for (const e of pair.querySelectorAll('.preview, .slip')) observer.observe(e)
+    return () => observer.disconnect()
+  }, [p])
   if (!p) return null
   if (p.kind === 'failed') {
     return <div className="alarm" role="alert"><p><b>Not saved.</b> Your words are still here. Copy them before you close the page.</p><Button onClick={again}>Try again</Button></div>
@@ -137,15 +151,18 @@ function Trouble<T extends Saved>({ editor, again, mine, theirs }: { editor: Edi
       <Dialog title="This was deleted in another tab" onClose={stay}>
         <p>Keep what’s in this tab or leave it deleted?</p>
         <div className="preview" tabIndex={0}><Show record={editor.draft} /></div>
-        <div className="acts"><Button look="main" onClick={mine}>{editor.hold(editor.draft) ? 'Keep editing' : 'Save it again'}</Button><Button onClick={theirs}>Leave it deleted</Button></div>
+        <div className="acts"><Button look="main" onClick={mine}>{editor.hold(editor.draft) || ('day' in editor.draft && editor.draft.printed && needsShortening(editor.draft)) ? 'Keep editing' : 'Save it again'}</Button><Button onClick={theirs}>Leave it deleted</Button></div>
       </Dialog>
     )
   }
+  const preview = editor.mine
+  const long = 'day' in preview && preview.printed && 'day' in p.theirs && needsShortening(preview, p.theirs)
   return (
-    <Dialog title="This was changed in another tab" onClose={stay}>
-      <p>{'day' in editor.draft ? 'Scroll each receipt to compare. ' : ''}Which version do you want to keep? The other one goes away.</p>
-      <div className="versions">
-        <Version title="This tab" act="Keep this tab’s" onPick={mine}><Show record={editor.mine} /></Version>
+    <Dialog title="This was changed in another tab" sudden onClose={stay}>
+      <p>{'day' in preview && scroll ? 'Scroll each receipt to compare. ' : ''}Which version do you want to keep? The other one will be deleted.</p>
+      {long && <p className="bad">To keep this tab’s version, shorten “{ASK[long]}” first. Nothing will be replaced until you save.</p>}
+      <div className="versions" ref={versions}>
+        <Version title="This tab" act="Keep this tab’s" onPick={mine}><Show record={preview} /></Version>
         <Version title="The other tab" act="Keep the other tab’s" onPick={theirs}><Show record={p.theirs} /></Version>
       </div>
     </Dialog>

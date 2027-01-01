@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type MouseEvent } from 'react'
 import { calendarDay, choices, longDay, shift, weekday } from '../rules/day.ts'
-import { ASK, firstOpen, thingsFor } from '../rules/questions.ts'
+import { ASK, firstOpen, thingsFor, tooLong } from '../rules/questions.ts'
 import { receiptOf } from '../rules/receipt.ts'
 import { blankDay, LIMITS, type DayRecord } from '../rules/record.ts'
 import { picture, prepare, type Picture } from '../slip/picture.ts'
@@ -135,10 +135,12 @@ const SHORTER = 'Not saved yet. Make it shorter to save it.'
 
 export function Edit({ day }: { day: string }) {
   const { all, now } = useApp()
-  const { editor, draft, set, save, dialogs } = useEditor<DayRecord>(blankDay(day), all!.days[day] ?? null, { auto: false, hold: d => d.well.length > LIMITS.long || d.missed.length > LIMITS.long || d.tomorrow.length > LIMITS.short, kept: () => leave(true) })
+  const { editor, draft, set, save, dialogs } = useEditor<DayRecord>(blankDay(day), all!.days[day] ?? null, { auto: false, kept: () => leave(true) })
   const things = thingsFor(all!.me?.things ?? [], draft.things)
+  const limit = (field: 'well' | 'missed' | 'tomorrow') =>
+    editor.unchanged(field) ? Infinity : field === 'tomorrow' ? LIMITS.short : LIMITS.long
   const done = async () => {
-    if (stopAtLong()) return
+    if (editor.shorten) { stopAtLong(); return }
     const changed = editor.dirty
     if (await save()) leave(changed)
   }
@@ -151,11 +153,14 @@ export function Edit({ day }: { day: string }) {
     <main id="main">
       <form className="ask all" onSubmit={(e) => { e.preventDefault(); void done() }}>
         <h1>Edit {tied(day, now)}</h1>
+        {(['well', 'missed', 'tomorrow'] as const).map(key => editor.unchanged(key) && tooLong(draft, key) && (
+          <p className="hint" key={key}>“{ASK[key]}” is over the limit. You can leave it as it is and save other changes.</p>
+        ))}
         <section><h2>{ASK.numbers}</h2><Numbers draft={draft} set={set} /></section>
-        <Text label={ASK.well} value={draft.well} max={LIMITS.long} then={SHORTER} onText={(well) => set({ well })} />
-        <section><Text label={ASK.missed} value={draft.missed} max={LIMITS.long} then={SHORTER} onText={(missed) => set({ missed })} /><Reasons draft={draft} set={set} /></section>
+        <Text label={ASK.well} value={draft.well} max={limit('well')} then={SHORTER} onText={(well) => set({ well })} />
+        <section><Text label={ASK.missed} value={draft.missed} max={limit('missed')} then={SHORTER} onText={(missed) => set({ missed })} /><Reasons draft={draft} set={set} /></section>
         {things.length > 0 && <section><h2>{ASK.things}</h2><Things names={things} draft={draft} set={set} /></section>}
-        <Line label={ASK.tomorrow} value={draft.tomorrow} max={LIMITS.short} then={SHORTER} onText={(tomorrow) => set({ tomorrow })} />
+        <Line label={ASK.tomorrow} value={draft.tomorrow} max={limit('tomorrow')} then={SHORTER} onText={(tomorrow) => set({ tomorrow })} />
         <div className="acts"><Button look="main" type="submit">Save changes</Button><Button look="quiet" onClick={() => go(`/receipt/${day}`)}>Cancel</Button></div>
       </form>
       {dialogs}

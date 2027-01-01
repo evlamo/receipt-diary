@@ -149,3 +149,17 @@ for (const [at, goOn, start] of [['03:59', 'Wednesday', 'Tuesday'], ['04:00', 'T
     expect(readFileSync('docs/troubleshooting.md', 'utf8')).toContain('earlier or later')
   })
 }
+
+test('an old long answer stays intact when another answer is edited', async ({ page }) => {
+  await open(page, [day(date, { tomorrow: long })], { path: `/edit/${date}` })
+  await expect(page.getByText(/leave it as it is/)).toBeVisible()
+  await page.getByLabel('What went well?').fill('Short walk')
+  await press(page, 'Save changes')
+  await expect(slip(page)).toContainText('Short walk')
+  expect((await stored(page))[date]).toMatchObject({ tomorrow: long, well: 'Short walk' })
+  await press(page, 'Edit')
+  await page.getByLabel(tomorrow).fill(long + 'x')
+  await press(page, 'Save changes')
+  await expect(page.getByText(/8 characters too many/)).toBeVisible()
+  expect((await stored(page))[date]?.tomorrow).toBe(long)
+})

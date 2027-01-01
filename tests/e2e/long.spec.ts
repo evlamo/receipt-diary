@@ -34,7 +34,9 @@ test('a long answer is kept to its last word: box, receipt, picture, Week, Edit,
   await page.getByLabel('Backup file').setInputFiles(await file.path())
   await press(page, 'Replace with the backup')
   await expect(page.getByText('Restored 1 day')).toBeVisible()
-  expect(await stored(page)).toEqual(before)
+  const after = await stored(page)
+  expect(after[DAY]!.receiptId).not.toBe(before[DAY]!.receiptId)
+  expect(after).toEqual({ [DAY]: { ...before[DAY], receiptId: expect.any(String) } })
 })
 
 test('an answer past the limit stays whole, says by how much, and is not printed until it is shorter', async ({ page }) => {

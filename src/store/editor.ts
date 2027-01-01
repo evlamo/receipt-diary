@@ -41,7 +41,7 @@ export class Editor<T extends Saved> {
 
   /** An unchanged long answer on a saved receipt need not be rewritten. */
   unchanged(field: 'well' | 'missed' | 'tomorrow'): boolean {
-    return !!this.base && 'day' in this.base && !!this.base.printed && 'day' in this.draft && this.base[field] === this.draft[field]
+    return !!this.base && 'day' in this.base && !!this.base.printed && 'day' in this.draft && this.draft.printed === this.base.printed && this.base[field] === this.draft[field]
   }
 
   get shorten() {
