@@ -97,7 +97,7 @@ export function Today() {
     const current = choices(get().now)
     const meant = late || current.late ? other : current.other
     const saved = all!.days[meant]
-    if (meant !== current.day && meant !== current.other) return
+    if (meant !== current.day && meant !== current.other) { say('That day can no longer be added. This page now shows the days that can.'); return }
     if (!saved) go(`/check-in/${meant}/1`)
     else if (!saved.printed) go(resume(saved))
   }

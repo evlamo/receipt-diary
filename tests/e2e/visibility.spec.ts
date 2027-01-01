@@ -143,6 +143,53 @@ test('a second save in the other tab is shown before the pick counts', async ({ 
   expect((await stored(page))[date]).toMatchObject({ well: 'This well', missed: 'Expense report' })
 })
 
+for (const path of [`/edit/${date}`, '/settings']) test(`two equal versions are no reason to skip the last look, ${path}`, async ({ page, context }) => {
+  const settings = path === '/settings'
+  const first = settings ? 'Name on the receipt' : 'What went well?'
+  await open(page, [day(date, { well: 'old', missed: 'Expense report' })], { path, name: 'Sam', things: ['Guitar'] })
+  const other = await context.newPage()
+  await other.goto(`./#${path}`)
+  // Written straight to the storage, as by a tab whose message got lost.
+  const store = (well: string, kept: boolean) => other.evaluate(([settings, well, kept, date]) => new Promise<void>((done, fail) => {
+    const o = indexedDB.open('receipts')
+    o.onerror = fail
+    o.onsuccess = () => {
+      const t = o.result.transaction(['days', 'me'], 'readwrite')
+      const s = t.objectStore(settings ? 'me' : 'days')
+      const r = s.get(settings ? 'me' : date as string)
+      r.onsuccess = () => s.put(settings ? { ...r.result, name: well, things: [kept ? 'Guitar' : '', '', ''] } : { ...r.result, well, missed: kept ? 'Expense report' : '' })
+      t.oncomplete = () => { o.result.close(); done() }
+    }
+  }), [settings, well, kept, date] as const)
+  const words = settings ? 'Guitar' : 'Expense report'
+  const dialog = page.getByRole('dialog')
+  await store('Other', true)
+  await page.getByLabel(first).fill('Mine')
+  if (!settings) await press(page, 'Save changes')
+  await expect(dialog.getByText(words)).toHaveCount(2)
+  await store('Mine', true)
+  await press(page, 'Keep this tab’s')
+  await expect(dialog.getByText('Mine', { exact: true })).toHaveCount(2)
+  await store('Mine', false)
+  await press(page, 'Keep this tab’s')
+  await expect(dialog.getByText(words)).toHaveCount(1)
+  await press(page, 'Keep this tab’s')
+  await expect(dialog).toHaveCount(0)
+  if (settings) { await page.reload(); await expect(page.getByLabel('Thing 1')).toHaveValue('Guitar') }
+  else expect((await stored(page))[date]).toMatchObject({ well: 'Mine', missed: 'Expense report' })
+})
+
+test('a day that got too old while the page was open is not swapped for another one in silence', async ({ page }) => {
+  await open(page, [], { at: '2026-12-29T23:59:00-05:00' })
+  await expect(page.getByRole('link', { name: 'Check in for yesterday' })).toBeVisible()
+  await page.clock.setFixedTime(new Date('2026-12-30T00:01:00-05:00'))
+  await page.getByRole('link', { name: 'Check in for yesterday' }).click()
+  await expect(page.getByText('That day can no longer be added. This page now shows the days that can.')).toBeVisible()
+  await heading(page, 'Tuesday, December 29')
+  await expect(page.getByRole('link', { name: 'Check in for Wednesday' })).toBeVisible()
+  expect(await stored(page)).toEqual({})
+})
+
 test('a page left open overnight starts yesterday, not the day before it', async ({ page }) => {
   await open(page, [], { at: '2026-12-29T22:00:00-05:00' })
   await expect(page.getByRole('link', { name: 'Check in for yesterday' })).toBeVisible()

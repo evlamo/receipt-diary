@@ -224,6 +224,47 @@ test('a second change while the question is open is shown before a pick can remo
   }
 })
 
+test('a pick between two equal versions still looks at what is stored now', async () => {
+  for (const printed of ['2026-12-29T21:41', null]) for (const keep of [true, false]) {
+    await wipe()
+    const first = day({ well: 'old', missed: 'Expense report', printed })
+    await put(first)
+    const mine = new Editor(blankDay(DAY), first).set({ well: 'This well' })
+    const other = new Editor(blankDay(DAY), first).set({ well: 'Other well' })
+    await other.save()
+    expect(await mine.save()).toBe(false)
+    await other.set({ well: 'This well' }).save()
+    expect(await mine.keepMine()).toBe(false)
+    expect(mine.problem).toMatchObject({ kind: 'conflict', theirs: { well: 'This well', missed: 'Expense report' } })
+    if (keep) {
+      await other.set({ missed: '' }).save()
+      expect(await mine.keepMine()).toBe(false)
+      expect(mine.problem).toMatchObject({ kind: 'conflict', theirs: { missed: '' } })
+    }
+    expect(await mine.keepMine()).toBe(true)
+    expect(await stored()).toMatchObject({ well: 'This well', missed: 'Expense report' })
+    // The pick is over, so separate answers go together again.
+    await new Editor(blankDay(DAY), await stored()).set({ tomorrow: 'Call' }).save()
+    expect(await mine.set({ well: 'Later' }).save()).toBe(true)
+    expect(await stored()).toMatchObject({ well: 'Later', missed: 'Expense report', tomorrow: 'Call' })
+  }
+})
+
+test('a pick between two equal settings also looks at what is stored now', async () => {
+  const me: Me = { key: 'me', name: 'Sam', things: ['Guitar', '', ''] }
+  await new Editor(blankMe(), null).set(me).save()
+  const mine = new Editor<Me>(blankMe(), me).set({ name: 'Mine' })
+  const other = new Editor<Me>(blankMe(), me).set({ name: 'Other' })
+  await other.save()
+  expect(await mine.save()).toBe(false)
+  await other.set({ name: 'Mine' }).save()
+  expect(await mine.keepMine()).toBe(false)
+  await other.set({ things: ['', '', ''] }).save()
+  expect(await mine.keepMine()).toBe(false)
+  expect(await mine.keepMine()).toBe(true)
+  expect((await readAll()).me).toMatchObject({ name: 'Mine', things: ['Guitar', '', ''] })
+})
+
 test('the same for the settings', async () => {
   const me: Me = { key: 'me', name: 'Sam', things: ['Guitar', '', ''] }
   await new Editor(blankMe(), null).set(me).save()

@@ -24,7 +24,8 @@ export class Editor<T extends Saved> {
     this.write = write
   }
 
-  get dirty(): boolean { return (this.kept && !this.base) || !same(this.draft, this.base ?? this.blank) }
+  /** A pick counts as unsaved until it was held against what is stored, also when both versions looked the same. */
+  get dirty(): boolean { return this.picked || (this.kept && !this.base) || !same(this.draft, this.base ?? this.blank) }
   get pending(): boolean { return this.dirty || !!this.running || this.problem?.kind === 'conflict' }
 
   set(part: Partial<T>): this {
