@@ -47,7 +47,7 @@ export function useEditor<T extends Saved>(blank: T, stored: T | null, { auto, h
 
   useEffect(() => {
     editor.onChange = draw
-    const flush = () => { if (latest.current.saves() && editor.dirty) void latest.current.save() }
+    const flush = () => { if (latest.current.saves() && editor.dirty && editor.problem?.kind !== 'conflict') void latest.current.save() }
     const hidden = () => { if (document.hidden) flush() }
     const unload = (e: BeforeUnloadEvent) => { if (editor.pending) { flush(); e.preventDefault() } }
     document.addEventListener('visibilitychange', hidden)
@@ -56,7 +56,7 @@ export function useEditor<T extends Saved>(blank: T, stored: T | null, { auto, h
     document.addEventListener('focusout', flush)
     setGuard((to) => {
       if (!editor.pending) return true
-      if (editor.problem?.kind === 'conflict') return false
+      if (editor.problem?.kind === 'conflict') { setLeaving(to); return false }
       if (latest.current.saves()) void latest.current.save().then((ok) => { if (ok && !editor.pending) go(to); else setLeaving(to) })
       else setLeaving(to)
       return false

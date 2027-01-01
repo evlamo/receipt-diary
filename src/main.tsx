@@ -45,11 +45,13 @@ function Opened({ day, step }: { day: string; step: number }) {
   const { all, now } = useApp()
   const started = all!.me || Object.keys(all!.days).length
   const first = useRef(all!.days[day]?.printed ? `/receipt/${day}` : started && allowed(day, day in all!.days, now) ? null : '/')
+  if (first.current === '/' && !started) return <Welcome />
   return first.current === null ? <CheckIn day={day} step={step} /> : <Go to={first.current} />
 }
 function Edited({ day }: { day: string }) {
   const { all } = useApp()
   const ok = useRef(Boolean(all!.days[day]?.printed))
+  if (!ok.current && !all!.me && !Object.keys(all!.days).length) return <Welcome />
   return ok.current ? <Edit day={day} /> : <Go to="/" />
 }
 

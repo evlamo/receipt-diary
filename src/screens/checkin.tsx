@@ -58,7 +58,7 @@ export function CheckIn({ day, step }: { day: string; step: number }) {
   const { today } = which
   const things = thingsFor(all!.me?.things ?? [], draft.things)
   const steps = stepsFor(things)
-  const at = Math.min(Math.max(step, 1), steps.length)
+  const at = Number.isInteger(step) ? Math.min(Math.max(step, 1), steps.length) : 1
   const asks = steps[at - 1]!
   const last = at === steps.length
   const set = (part: Partial<DayRecord>) => update({ ...part, question: asks })
@@ -88,10 +88,11 @@ export function CheckIn({ day, step }: { day: string; step: number }) {
 
   /** The old day stays as it is, unfinished. */
   const other = async () => {
+    if (choices(new Date()).day !== today) { tick(); return }
     if (!(await save())) return
-    // Without this, the page may still think it is the day before, and refuse the new one.
+    // Do not navigate to a day different from the one named on the button.
     tick()
-    const to = choices(new Date()).day
+    const to = today
     const there = all!.days[to]
     go(there ? resume(there) : `/check-in/${to}/1`, { replace: true })
     pickedToday()

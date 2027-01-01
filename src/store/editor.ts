@@ -65,7 +65,12 @@ export class Editor<T extends Saved> {
   /** Losing a record is not an update to a blank record. Keep the draft and block every save. */
   sync(stored: T | null, empty = false): void {
     if (this.running || this.problem?.kind === 'conflict') return
-    if (!stored && (this.base || (empty && this.expectDiary))) {
+    if (!stored && empty && !this.dirty && 'key' in this.draft && this.base) {
+      // No local settings to rescue. Don't cover a pending restore preview.
+      this.base = null
+      this.expectDiary = false
+      this.reset()
+    } else if (!stored && (this.base || (empty && this.expectDiary))) {
       this.problem = { kind: 'conflict', theirs: null }
     } else if (this.dirty || same(stored, this.base)) return
     else if (stored && 'day' in stored && 'day' in this.draft && this.draft.printed && !stored.printed) {

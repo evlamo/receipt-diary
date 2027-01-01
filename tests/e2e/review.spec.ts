@@ -146,6 +146,65 @@ test('8. plain restore also checks the preview inside the write', async ({ page 
   await expect.poll(() => stored(page)).toMatchObject({ [date]: { well: 'New edit' }, '2026-12-30': {} })
 })
 
+test('a wipe after the warning stops at a later edit', async ({ page }) => {
+  await open(page, [record], { path: settings })
+  await press(page, 'Delete everything')
+  const other = await tab(page, edit)
+  await box(other).fill('Changed after the warning')
+  await press(other, 'Save changes')
+  await expect(slip(other)).toContainText('Changed after the warning')
+  await dialog(page).locator('.danger').click()
+  await expect(page.getByText(/Not deleted/)).toBeVisible()
+  expect((await stored(page))[date]?.well).toBe('Changed after the warning')
+})
+
+test('an unsaved name survives a wipe and cannot go into a backup or bypass its limit', async ({ page }) => {
+  await open(page, [record], { path: settings })
+  const name = page.getByLabel('Name on the receipt')
+  const long = 'Name'.repeat(10)
+  await name.fill(long)
+  await press(page, 'Save a backup')
+  await expect(page.getByText(/Shorten the settings/)).toBeVisible()
+  await erase(await tab(page, settings), 'Delete everything')
+  await expect(dialog(page)).toContainText(long)
+  await press(page, 'Keep editing')
+  await expect(name).toHaveValue(long)
+  await name.fill('Bird')
+  await name.blur()
+  await expect(page.getByRole('button', { name: 'Save a backup' })).toBeEnabled()
+  await page.reload()
+  await expect(name).toHaveValue('Bird')
+  expect(await stored(page)).toEqual({})
+})
+
+test('without tab messages, wiping before the first write still asks', async ({ page }) => {
+  await open(page, [], { path })
+  const other = await tab(page, settings)
+  await other.evaluate(() => { BroadcastChannel.prototype.postMessage = () => {} })
+  await erase(other, 'Delete everything')
+  await box(page).fill('First words')
+  await expect(dialog(page)).toContainText('First words')
+  expect(await stored(page)).toEqual({})
+  await press(page, 'Save it again')
+  await expect.poll(async () => (await stored(page))[date]?.well).toBe('First words')
+})
+
+test('a failed second put rolls back the first day as well', async ({ page }) => {
+  await open(page, [record], { path: settings })
+  await preview(page, [day('2026-12-27'), day('2026-12-28')])
+  await page.evaluate(() => {
+    const real = IDBObjectStore.prototype.put
+    let count = 0
+    IDBObjectStore.prototype.put = function (item) {
+      if (++count === 2) throw new DOMException('Full', 'QuotaExceededError')
+      return real.call(this, item)
+    }
+  })
+  await press(page, 'Restore')
+  await expect(page.getByRole('alert')).toContainText('Nothing was changed')
+  expect(await stored(page)).toEqual({ [date]: record })
+})
+
 test('9. Continue reopens the partial answer, then remembers a move without typing', async ({ page }) => {
   await open(page, [], { path })
   await box(page).fill('first half 🛶')

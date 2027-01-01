@@ -30,6 +30,7 @@ export function Settings() {
   const { editor, draft, set, save, dialogs } = useEditor(blankMe(), all!.me, { auto: true, hold: longMe })
   const [deleting, setDeleting] = useState<All | null>(null)
   const [message, report] = useState('')
+  const countAtOpen = Object.keys(deleting?.days ?? {}).length
   const ready = async () => {
     if (longMe(editor.draft)) { say('Shorten the settings first. They aren’t saved.'); return false }
     return !editor.pending || await save()
@@ -75,7 +76,7 @@ export function Settings() {
       </section>
       {deleting && (
         <Dialog title="Delete everything?" onClose={() => setDeleting(null)}>
-          <p>{days ? `${count(days)} and your settings` : 'Your settings'} will be gone from this browser. This can’t be undone.</p>
+          <p>{countAtOpen ? `${count(countAtOpen)} and your settings` : 'Your settings'} will be gone from this browser. This can’t be undone.</p>
           <p>Receipts can’t check whether you have a backup. Open the file first to check your entries.</p>
           {message && <p role="status">{message}</p>}
           <div className="acts"><Button look="main" onClick={() => setDeleting(null)}>Keep it</Button><Button onClick={async () => report(await backup())}>Save a backup first</Button><Button look="danger" onClick={() => void destroy()}>Delete everything</Button></div>
