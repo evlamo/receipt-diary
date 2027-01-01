@@ -9,15 +9,15 @@ import { First, Welcome } from './screens/welcome.tsx'
 import { Button, Link } from './ui/bits.tsx'
 import { offline } from './ui/offline.ts'
 import { go, usePath } from './ui/router.ts'
-import { moved, refresh, start, useApp } from './ui/state.ts'
+import { moved, refresh, start, tick, useApp } from './ui/state.ts'
 import './ui/twice.ts'
 import './ui/app.css'
 
 const PAGES = [['/', 'Today'], ['/receipts', 'Receipts'], ['/week', 'Week'], ['/settings', 'Settings']] as const
 
-/** Sends an address that no longer fits to the one that does. */
+/** Sends an address that no longer fits to the one that does, and looks at the clock, because the day may have changed. */
 function Go({ to }: { to: string }) {
-  useEffect(() => { go(to, { replace: true, force: true }) }, [to])
+  useEffect(() => { tick(); go(to, { replace: true, force: true }) }, [to])
   return null
 }
 
@@ -40,11 +40,11 @@ function screen(path: string, app: ReturnType<typeof useApp>): ReactNode {
   return <Go to="/" />
 }
 
-/** Decided once, when the screen opens. After that a check-in keeps its day while the clock moves on, or while another tab prints or deletes it. */
+/** Decided once, when the screen opens. After that a check-in keeps its day while the clock moves on, or while another tab deletes it. */
 function Opened({ day, step }: { day: string; step: number }) {
-  const { all, now } = useApp()
+  const { all } = useApp()
   const started = all!.me || Object.keys(all!.days).length
-  const first = useRef(all!.days[day]?.printed ? `/receipt/${day}` : started && allowed(day, day in all!.days, now) ? null : '/')
+  const first = useRef(all!.days[day]?.printed ? `/receipt/${day}` : started && allowed(day, day in all!.days, new Date()) ? null : '/')
   if (first.current === '/' && !started) return <Welcome />
   return first.current === null ? <CheckIn day={day} step={step} /> : <Go to={first.current} />
 }

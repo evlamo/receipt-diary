@@ -145,7 +145,7 @@ function Trouble<T extends Saved>({ editor, again, mine, theirs }: { editor: Edi
     <Dialog title="This was changed in another tab" onClose={stay}>
       <p>{'day' in editor.draft ? 'Scroll each receipt to compare. ' : ''}Which version do you want to keep? The other one goes away.</p>
       <div className="versions">
-        <Version title="This tab" act="Keep this tab’s" onPick={mine}><Show record={editor.draft} /></Version>
+        <Version title="This tab" act="Keep this tab’s" onPick={mine}><Show record={editor.mine} /></Version>
         <Version title="The other tab" act="Keep the other tab’s" onPick={theirs}><Show record={p.theirs} /></Version>
       </div>
     </Dialog>

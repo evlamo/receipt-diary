@@ -120,9 +120,43 @@ test('two tabs starting the same day do not wipe each other', async () => {
 test('a receipt printed in two tabs keeps the first time', async () => {
   const [a, b] = [new Editor(blankDay(DAY), null), new Editor(blankDay(DAY), null)]
   await a.set({ printed: '2026-12-29T21:41' }).save()
-  expect(await b.set({ printed: '2026-12-29T21:45', mood: 2 }).save()).toBe(true)
-  expect(await stored()).toEqual(day({ mood: 2, printed: '2026-12-29T21:41' }))
+  expect(await b.set({ printed: '2026-12-29T21:45' }).save()).toBe(true)
+  expect(await stored()).toEqual(day({ printed: '2026-12-29T21:41' }))
   expect(b.draft.printed).toBe('2026-12-29T21:41')
+})
+
+test('an answer never goes into a receipt that was printed or replaced in another tab unseen', async () => {
+  for (const [first, other] of [
+    [day({ mood: 3 }), day({ mood: 3, printed: '2026-12-29T21:41' })],
+    [day({ mood: 3, printed: '2026-12-29T20:45' }), day({ mood: 3, printed: '2026-12-29T21:10' })],
+  ] as const) {
+    await wipe()
+    await put(first)
+    const mine = new Editor(blankDay(DAY), first).set({ well: 'This well' })
+    await remove(first)
+    await put(other)
+    expect(await mine.save()).toBe(false)
+    expect(mine.problem).toEqual({ kind: 'conflict', theirs: other })
+    expect(await stored()).toEqual(other)
+  }
+})
+
+test('the version picked is stored exactly as shown, with its print time', async () => {
+  const other = day({ well: 'Other well', printed: '2026-12-29T21:10' })
+  for (const printed of ['2026-12-29T20:45', '2026-12-29T22:00', null]) {
+    const first = day({ well: 'old', printed })
+    await wipe()
+    await put(first)
+    const mine = new Editor(blankDay(DAY), first).set({ well: 'This well' })
+    await remove(first)
+    await put(other)
+    expect(await mine.save()).toBe(false)
+    const shown = mine.mine
+    expect(shown).toMatchObject({ well: 'This well', printed: printed ?? other.printed })
+    expect(await mine.keepMine()).toBe(true)
+    expect(await stored()).toEqual(shown)
+    expect(mine.dirty).toBe(false)
+  }
 })
 
 test('a day deleted in another tab does not come back unasked', async () => {

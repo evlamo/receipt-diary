@@ -18,6 +18,9 @@ What changed in Receipts, newest first.
 - **Keep this tab's** keeps the whole version it shows. Before, an answer changed only in the other tab could replace yours. If an answer in the other version changes while you decide, or it becomes a receipt, both are shown again
 - On a page left open overnight, **Check in for yesterday** no longer starts the day before yesterday. If midnight passed and the day you meant is now too old to add, the page says so. Look at the dates it shows before you press again
 - The question about which day you mean no longer takes the keys you are typing
+- **Keep this tab's** also keeps the print time it shows. Before, a receipt could end up with the time of the other one
+- A check-in left open in a second tab no longer changes a receipt you already made. It closes, or asks first if you were typing
+- Just after midnight, an old address or the back button can't start a check-in for a day that is too old
 - Settings says that it saves by itself, and **Week** counts personal things in days
 - Typing is saved at least every two seconds, not only after a pause
 - Settling a difference between two tabs says that it saved, and no longer claims that it did not

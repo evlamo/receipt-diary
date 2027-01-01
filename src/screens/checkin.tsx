@@ -5,7 +5,7 @@ import { blankDay, LIMITS, same, type DayRecord } from '../rules/record.ts'
 import { Button, Dialog, Line, stopAtLong, Text, typing } from '../ui/bits.tsx'
 import { useEditor } from '../ui/edit.tsx'
 import { back, finish, go, openedOn, pickedToday } from '../ui/router.ts'
-import { tick, useApp } from '../ui/state.ts'
+import { say, tick, useApp } from '../ui/state.ts'
 import { Numbers, Reasons, Things } from './answers.tsx'
 import { fresh, resume } from './day.tsx'
 
@@ -73,17 +73,24 @@ export function CheckIn({ day, step }: { day: string; step: number }) {
     }
   }, [asks, draft, editor, save, written])
 
+  const leave = () => finish(day === choices(new Date()).day ? '/' : `/receipt/${day}`)
+  // Another tab made the receipt. Changing it is for Edit, which saves only when asked to.
+  const printing = useRef(false)
+  const done = !!draft.printed && !editor.pending && !printing.current
+  useEffect(() => { if (done) { say('This check-in already has its receipt. To change it, press Edit.'); leave() } }, [done])
+
   const next = async () => {
     if (tooLong(draft, asks)) { stopAtLong(); void save(); return }
     if (last && steps.some((s) => tooLong(draft, s))) { if (await save()) go(resume(draft)); return }
+    printing.current = last
     if (last) update({ printed: stamp(new Date()) })
     else if (written) update({ question: steps[at] })
-    if (!(await save())) return
+    if (!(await save())) { printing.current = false; return }
     if (!last) { go(`/check-in/${day}/${at + 1}`); return }
     // Asks the browser not to clear this page's records when the disk gets full.
     void navigator.storage?.persist?.().catch(() => undefined)
     fresh.day = day
-    finish(day === choices(new Date()).day ? '/' : `/receipt/${day}`)
+    leave()
   }
 
   /** The old day stays as it is, unfinished. */

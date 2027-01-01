@@ -40,6 +40,17 @@ export async function open(page: Page, days: DayRecord[] = [], o: { at?: string;
   await expect(page.locator('h1')).toBeAttached()
 }
 
+/** Writes one day straight to the storage, as by a tab whose message got lost. */
+export const store = (page: Page, record: DayRecord) => page.evaluate((record) => new Promise<void>((ok, no) => {
+  const r = indexedDB.open('receipts', 1)
+  r.onerror = () => no(r.error)
+  r.onsuccess = () => {
+    const t = r.result.transaction('days', 'readwrite')
+    t.objectStore('days').put(record)
+    t.oncomplete = () => { r.result.close(); ok() }
+  }
+}), record)
+
 export const stored = (page: Page) => page.evaluate(() => new Promise<Record<string, DayRecord>>((ok) => {
   const r = indexedDB.open('receipts', 1)
   r.onsuccess = () => {

@@ -43,6 +43,7 @@ export type Outcome<T> = { ok: true; now: T } | { ok: false; theirs: T | null }
  * Writes the fields in which `next` differs from `seen`, in one step that no other tab can get between.
  * `seen` is the record as this tab last knew it, or null if it knew of none. If another tab changed one of those
  * same fields since, or deleted the record, nothing is written and the stored record comes back instead.
+ * An answer never goes into a receipt that this tab has not seen: one printed since, or one with another print time.
  * `picked` means the person chose between two versions on screen: then any change since `seen` counts, in every field.
  */
 export async function change<T extends Saved>(next: T, seen: T | null, expectDiary = false, picked = false): Promise<Outcome<T>> {
@@ -63,11 +64,12 @@ export async function change<T extends Saved>(next: T, seen: T | null, expectDia
   const was: T = seen ?? blank
   const is: T = stored ?? blank
   const now: T = { ...is }
+  const unseen = isDayRecord(is) && isDayRecord(was) && is.printed !== was.printed
   for (const f of Object.keys(next) as (keyof T)[]) {
     if (same(next[f], was[f]) || same(next[f], is[f])) continue
-    // The first printing counts, whichever tab it was in.
-    if (f === 'printed' && is[f]) continue
-    if (f !== 'question' && !same(was[f], is[f])) { await t.done; return { ok: false, theirs: is } }
+    // The first printing counts, whichever tab it was in, unless the person picked the other one.
+    if (f === 'printed' && is[f] && !picked) continue
+    if (f !== 'question' && (unseen || !same(was[f], is[f]))) { await t.done; return { ok: false, theirs: is } }
     now[f] = next[f]
   }
   if (isDayRecord(now) && now.printed) delete now.question

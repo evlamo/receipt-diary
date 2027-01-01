@@ -90,17 +90,20 @@ export class Editor<T extends Saved> {
     this.onChange()
   }
 
+  /** What keeping this tab's version would store. A receipt printed in the other tab stays a receipt. */
+  get mine(): T {
+    const theirs = this.problem?.kind === 'conflict' ? this.problem.theirs : null
+    return theirs && 'printed' in theirs && 'printed' in this.draft && !this.draft.printed ? { ...this.draft, printed: theirs.printed } : this.draft
+  }
+
   /** Only the version shown can be replaced. A later change can ask again. */
   keepMine(): Promise<boolean> {
     if (this.problem?.kind === 'conflict') {
       const { theirs } = this.problem
       this.picked = true
-      if (theirs) {
-        // The whole version on screen, also where only the other tab changed an answer.
-        // `picked` stops the save if the other version is no longer the one that was shown.
-        // A receipt printed there stays printed.
-        if ('printed' in this.draft && 'printed' in theirs && !this.draft.printed) this.draft = { ...this.draft, printed: theirs.printed }
-      }
+      // The whole version on screen, also where only the other tab changed an answer.
+      // `picked` stops the save if the other version is no longer the one that was shown.
+      if (theirs) this.draft = this.mine
       else { this.expectDiary = false; this.keep() }
       this.base = theirs
       this.problem = null
